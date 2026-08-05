@@ -1,0 +1,131 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == "esoteric.elf@gmail.com";
+    }
+
+    function roomDoc(roomId) {
+      return get(/databases/$(database)/documents/chatrooms/$(roomId)).data;
+    }
+
+    function roomIsActive(roomId) {
+      return !('status' in roomDoc(roomId))
+        || roomDoc(roomId).status == "active";
+    }
+
+    function allowSelfIdentify(roomId) {
+      return !('allowSelfIdentify' in roomDoc(roomId))
+        || roomDoc(roomId).allowSelfIdentify == true;
+    }
+
+    function getParticipant(roomId) {
+      return get(
+        /databases/$(database)/documents/chatrooms/$(roomId)/participants/$(request.auth.uid)
+      ).data;
+    }
+
+    // readMessageFrom / canReadFrom evaluated before any media concerns
+    function canReadMessage(roomId) {
+      let participant = getParticipant(roomId);
+      return resource.data.timestamp >= participant.historyAccessCutoff
+        && (
+          "ALL" in participant.canReadFrom
+          || resource.data.senderId in participant.canReadFrom
+        );
+    }
+
+    // sendMessageTo / canSendTo must pass before mediaAllowed
+    function recipientsAllowed(roomId) {
+      let participant = getParticipant(roomId);
+      return "ALL" in participant.canSendTo
+        || request.resource.data.recipientIds.toSet()
+            .difference(participant.canSendTo.toSet())
+            .size() == 0;
+    }
+
+    function mediaAllowed(roomId) {
+      let participant = getParticipant(roomId);
+      let mediaType = request.resource.data.type;
+
+      return mediaType == "text"
+        || (mediaType == "link" && participant.allowLinks == true)
+        || (
+          mediaType == "file"
+          && participant.allowFiles == true
+          && 'fileSizeMB' in request.resource.data
+          && request.resource.data.fileSizeMB <= participant.maxFileSizeMB
+        )
+        || (
+          mediaType == "image"
+          && participant.allowImages == true
+          && 'fileSizeMB' in request.resource.data
+          && request.resource.data.fileSizeMB <= participant.maxImageSizeMB
+        )
+        || (
+          mediaType == "video"
+          && participant.allowVideos == true
+          && 'fileSizeMB' in request.resource.data
+          && request.resource.data.fileSizeMB <= participant.maxVideoSizeMB
+        );
+    }
+
+    match /chatrooms/{roomId} {
+      allow read: if request.auth != null;
+      allow write: if isAdmin();
+
+      match /participants/{participantId} {
+        allow read: if request.auth != null;
+
+        allow create: if request.auth != null
+          && request.auth.uid == participantId
+          && roomIsActive(roomId);
+
+        allow update: if isAdmin()
+          || (
+            request.auth != null
+            && request.auth.uid == participantId
+            && roomIsActive(roomId)
+            && allowSelfIdentify(roomId)
+            && request.resource.data.diff(resource.data)
+                .affectedKeys()
+                .hasOnly(["displayName"])
+          );
+
+        allow delete: if isAdmin();
+      }
+
+      match /messages/{messageId} {
+        allow read: if isAdmin()
+          || (
+            request.auth != null
+            && roomIsActive(roomId)
+            && canReadMessage(roomId)
+          );
+
+        // Cascade: sender + sendMessageTo, then media flags/size
+        allow create: if isAdmin()
+          || (
+            request.auth != null
+            && roomIsActive(roomId)
+            && request.resource.data.senderId == request.auth.uid
+            && recipientsAllowed(roomId)
+            && mediaAllowed(roomId)
+          );
+
+        allow update: if isAdmin()
+          && request.resource.data.diff(resource.data)
+              .affectedKeys()
+              .hasOnly(["isBookmarkedByAdmin"]);
+
+        allow delete: if isAdmin();
+      }
+
+      match /favorites/{favId} {
+        allow read, write: if isAdmin();
+      }
+    }
+  }
+}

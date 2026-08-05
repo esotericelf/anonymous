@@ -1,0 +1,59 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == "esoteric.elf@gmail.com";
+    }
+
+    function roomDoc(roomId) {
+      return firestore.get(
+        /databases/(default)/documents/chatrooms/$(roomId)
+      ).data;
+    }
+
+    function roomIsActive(roomId) {
+      return !('status' in roomDoc(roomId))
+        || roomDoc(roomId).status == "active";
+    }
+
+    function getParticipant(roomId) {
+      return firestore.get(
+        /databases/(default)/documents/chatrooms/$(roomId)/participants/$(request.auth.uid)
+      ).data;
+    }
+
+    function mediaWriteAllowed(roomId, mediaType) {
+      let participant = getParticipant(roomId);
+      let size = request.resource.size;
+
+      return (
+          mediaType == "images"
+          && participant.allowImages == true
+          && size <= participant.maxImageSizeMB * 1024 * 1024
+        )
+        || (
+          mediaType == "videos"
+          && participant.allowVideos == true
+          && size <= participant.maxVideoSizeMB * 1024 * 1024
+        )
+        || (
+          mediaType == "files"
+          && participant.allowFiles == true
+          && size <= participant.maxFileSizeMB * 1024 * 1024
+        );
+    }
+
+    match /chatrooms/{roomId}/{mediaType}/{fileName} {
+      allow read: if request.auth != null && roomIsActive(roomId);
+
+      allow write: if isAdmin()
+        || (
+          request.auth != null
+          && roomIsActive(roomId)
+          && mediaWriteAllowed(roomId, mediaType)
+        );
+    }
+  }
+}
