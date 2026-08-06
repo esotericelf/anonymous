@@ -33,12 +33,16 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+# Local-development emulator defaults are safe to commit (demo values only).
+!.env.development
 
 # firebase
 .firebase/
 firebase-config.js
 firebase-debug.log
 firebase-debug.*.log
+# Firebase Emulator Suite per-service debug logs
+*-debug.log
 service-account*.json
 *-key.json
 

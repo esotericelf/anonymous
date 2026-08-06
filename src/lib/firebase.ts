@@ -1,13 +1,14 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
-import { getAuth, GoogleAuthProvider } from "firebase/auth";
+import { connectAuthEmulator, getAuth, GoogleAuthProvider } from "firebase/auth";
 import {
+  connectFirestoreEmulator,
   getFirestore,
   initializeFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
 } from "firebase/firestore";
-import { getStorage } from "firebase/storage";
-import { getFunctions } from "firebase/functions";
+import { connectStorageEmulator, getStorage } from "firebase/storage";
+import { connectFunctionsEmulator, getFunctions } from "firebase/functions";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -42,3 +43,28 @@ export const db = createFirestore();
 export const storage = getStorage(app);
 export const functions = getFunctions(app, "asia-east1");
 export const googleProvider = new GoogleAuthProvider();
+
+// Local development against the Firebase Emulator Suite. Opt-in via
+// NEXT_PUBLIC_FIREBASE_EMULATORS=true (see .env.development). Never enabled in
+// production builds, which don't load .env.development.
+declare global {
+  // eslint-disable-next-line no-var
+  var __firebaseEmulatorsConnected: boolean | undefined;
+}
+
+if (
+  process.env.NEXT_PUBLIC_FIREBASE_EMULATORS === "true" &&
+  !globalThis.__firebaseEmulatorsConnected
+) {
+  const host = process.env.NEXT_PUBLIC_FIREBASE_EMULATOR_HOST || "127.0.0.1";
+  try {
+    connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
+    connectFirestoreEmulator(db, host, 8080);
+    connectFunctionsEmulator(functions, host, 5001);
+    connectStorageEmulator(storage, host, 9199);
+    globalThis.__firebaseEmulatorsConnected = true;
+  } catch {
+    // Instances were already wired to the emulators (e.g. Fast Refresh / HMR).
+    globalThis.__firebaseEmulatorsConnected = true;
+  }
+}

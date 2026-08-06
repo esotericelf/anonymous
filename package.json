@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "emulators": "firebase emulators:start --project demo-anonymous"
   },
   "dependencies": {
     "firebase": "^12.17.1",
