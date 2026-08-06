@@ -2,15 +2,12 @@
 
 import { FormEvent, Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { hashPassword, loginAnonymously, loginAsAdmin } from "@/lib/auth";
 import {
-  DEFAULT_PARTICIPANT_PERMISSIONS,
-  getChatroom,
-  isRoomActive,
-  joinRoomAsParticipant,
-  participantExists,
-  updateDisplayName,
-} from "@/lib/crud";
+  joinRoomSecure,
+  loginAnonymously,
+  loginAsAdmin,
+  formatAuthError,
+} from "@/lib/auth";
 
 type PortalTab = "user" | "admin";
 
@@ -29,6 +26,7 @@ function HomePageContent() {
     if (fromQuery) setRoomId(fromQuery);
   }, [searchParams]);
 
+  /** User Join — Anonymous Auth only, then trusted joinRoom callable. */
   async function handleUserJoin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
@@ -40,49 +38,24 @@ function HomePageContent() {
         throw new Error("Room ID and password are required.");
       }
 
-      const user = await loginAnonymously();
-      const room = await getChatroom(trimmedRoomId);
+      // Path A: anonymous room entry (never Google / never Admin SDK on client)
+      await loginAnonymously();
 
-      if (!room) {
-        throw new Error("Room not found.");
-      }
-      if (!isRoomActive(room)) {
-        throw new Error("This room has been terminated.");
-      }
-
-      const passwordHash = await hashPassword(roomPassword);
-      if (room.passwordHash !== passwordHash) {
-        throw new Error("Incorrect room password.");
-      }
-
-      const alreadyJoined = await participantExists(trimmedRoomId, user.uid);
-      if (!alreadyJoined) {
-        await joinRoomAsParticipant(
-          trimmedRoomId,
-          user.uid,
-          DEFAULT_PARTICIPANT_PERMISSIONS,
-          new Date()
-        );
-      }
-
-      const name = displayName.trim();
-      if (name) {
-        if (room.allowSelfIdentify === false) {
-          throw new Error("Self-identification is disabled for this room.");
-        }
-        await updateDisplayName(trimmedRoomId, user.uid, name);
-      }
+      await joinRoomSecure({
+        roomId: trimmedRoomId,
+        password: roomPassword,
+        displayName: displayName.trim(),
+      });
 
       router.push(`/chat/${encodeURIComponent(trimmedRoomId)}`);
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Failed to join room.";
-      setError(message);
+      setError(formatAuthError(err, "Failed to join room."));
     } finally {
       setLoading(false);
     }
   }
 
+  /** Admin Portal — Google OAuth only. */
   async function handleAdminLogin() {
     setError(null);
     setLoading(true);
@@ -91,9 +64,7 @@ function HomePageContent() {
       await loginAsAdmin();
       router.push("/admin/dashboard");
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Admin sign-in failed.";
-      setError(message);
+      setError(formatAuthError(err, "Admin sign-in failed."));
     } finally {
       setLoading(false);
     }
@@ -200,9 +171,7 @@ function HomePageContent() {
           ) : (
             <div className="flex flex-col gap-5">
               <p className="text-sm leading-relaxed text-muted">
-                Sign in with the authorized Google account (
-                <span className="font-mono text-xs">esoteric.elf@gmail.com</span>
-                ) to manage rooms.
+                Sign in with the authorized Google account to manage rooms.
               </p>
               <button
                 type="button"

@@ -4,11 +4,48 @@ import {
   signInWithPopup,
   signOut,
   type User,
+  type AuthError,
 } from "firebase/auth";
-import { auth, googleProvider } from "@/lib/firebase";
+import { httpsCallable } from "firebase/functions";
+import { auth, functions, googleProvider } from "@/lib/firebase";
+import { ADMIN_EMAIL } from "@/lib/auth-constants";
 
-/** Strict admin allowlist — only this email may use OAuth admin privileges. */
-export const ADMIN_EMAIL = "esoteric.elf@gmail.com";
+export { ADMIN_EMAIL } from "@/lib/auth-constants";
+
+function isAuthError(err: unknown): err is AuthError {
+  return (
+    !!err &&
+    typeof err === "object" &&
+    "code" in err &&
+    typeof (err as { code: unknown }).code === "string"
+  );
+}
+
+/** Map Firebase Auth errors to actionable UI copy. */
+export function formatAuthError(err: unknown, fallback: string): string {
+  if (isAuthError(err)) {
+    if (err.code === "auth/admin-restricted-operation") {
+      return (
+        "Anonymous sign-in is disabled for this Firebase project. " +
+        "In Firebase Console → Authentication → Sign-in method, enable Anonymous, then try again."
+      );
+    }
+    if (err.code === "auth/operation-not-allowed") {
+      return (
+        "This sign-in method is not enabled. Check Authentication → Sign-in method in Firebase Console."
+      );
+    }
+    if (err.code === "auth/popup-closed-by-user") {
+      return "Sign-in popup was closed before completing.";
+    }
+    if (err.code === "auth/popup-blocked") {
+      return "Sign-in popup was blocked by the browser.";
+    }
+    if (err.message) return err.message;
+  }
+  if (err instanceof Error && err.message) return err.message;
+  return fallback;
+}
 
 export async function hashPassword(password: string): Promise<string> {
   const data = new TextEncoder().encode(password);
@@ -26,8 +63,7 @@ export function generateRoomKey(length = 12): string {
 }
 
 export function buildInviteText(roomId: string, roomKey: string): string {
-  const origin =
-    typeof window !== "undefined" ? window.location.origin : "";
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
   const link = `${origin}/?room=${encodeURIComponent(roomId)}`;
   return [
     "You're invited to an Anonymous chat room.",
@@ -50,10 +86,14 @@ export function emailInvite(roomId: string, roomKey: string): void {
   window.location.href = `mailto:?subject=${subject}&body=${body}`;
 }
 
+/**
+ * Admin path only — Google OAuth.
+ * Never used for room entry.
+ */
 export async function loginAsAdmin(): Promise<User> {
   const { user } = await signInWithPopup(auth, googleProvider);
 
-  if (user.email !== ADMIN_EMAIL) {
+  if (user.email !== ADMIN_EMAIL || !user.emailVerified) {
     await signOut(auth);
     throw new Error("Unauthorized admin email");
   }
@@ -61,9 +101,25 @@ export async function loginAsAdmin(): Promise<User> {
   return user;
 }
 
+/**
+ * Room-entry path only — Firebase Anonymous Auth.
+ * Does not use custom tokens, Admin SDK, or Google OAuth.
+ */
 export async function loginAnonymously(): Promise<User> {
-  const { user } = await signInAnonymously(auth);
-  return user;
+  if (auth.currentUser?.isAnonymous) {
+    return auth.currentUser;
+  }
+
+  if (auth.currentUser && !auth.currentUser.isAnonymous) {
+    await signOut(auth);
+  }
+
+  try {
+    const { user } = await signInAnonymously(auth);
+    return user;
+  } catch (err) {
+    throw new Error(formatAuthError(err, "Anonymous sign-in failed."));
+  }
 }
 
 export async function logout(): Promise<void> {
@@ -75,7 +131,7 @@ export function watchAuth(callback: (user: User | null) => void): () => void {
 }
 
 export function isAdminUser(user: User | null): boolean {
-  return !!user?.email && user.email === ADMIN_EMAIL;
+  return !!user?.email && user.emailVerified && user.email === ADMIN_EMAIL;
 }
 
 /** Purge local client state after a room kill-switch. */
@@ -117,4 +173,33 @@ export async function purgeClientSession(): Promise<void> {
   }
 
   await logout();
+}
+
+/**
+ * Trusted join: password check + participant create run in Cloud Function
+ * (Admin SDK). Client only supplies the anonymous session + access key.
+ */
+export async function joinRoomSecure(options: {
+  roomId: string;
+  password: string;
+  displayName?: string;
+}): Promise<{ roomId: string; allowSelfIdentify: boolean }> {
+  const joinRoom = httpsCallable<
+    { roomId: string; password: string; displayName?: string },
+    { ok: boolean; roomId: string; allowSelfIdentify: boolean }
+  >(functions, "joinRoom");
+
+  try {
+    const result = await joinRoom({
+      roomId: options.roomId,
+      password: options.password,
+      displayName: options.displayName ?? "",
+    });
+    return {
+      roomId: result.data.roomId || options.roomId,
+      allowSelfIdentify: result.data.allowSelfIdentify !== false,
+    };
+  } catch (err) {
+    throw new Error(formatAuthError(err, "Failed to join room."));
+  }
 }

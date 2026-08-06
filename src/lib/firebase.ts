@@ -7,6 +7,7 @@ import {
   persistentMultipleTabManager,
 } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
+import { getFunctions } from "firebase/functions";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -17,7 +18,7 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
 function createFirestore() {
   if (typeof window === "undefined") {
@@ -39,4 +40,5 @@ function createFirestore() {
 export const auth = getAuth(app);
 export const db = createFirestore();
 export const storage = getStorage(app);
+export const functions = getFunctions(app, "asia-east1");
 export const googleProvider = new GoogleAuthProvider();

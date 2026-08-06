@@ -4,7 +4,15 @@ service firebase.storage {
   match /b/{bucket}/o {
     function isAdmin() {
       return request.auth != null
-        && request.auth.token.email == "esoteric.elf@gmail.com";
+        && request.auth.token.email == "esoteric.elf@gmail.com"
+        && request.auth.token.email_verified == true;
+    }
+
+    function isParticipant(roomId) {
+      return request.auth != null
+        && firestore.exists(
+          /databases/(default)/documents/chatrooms/$(roomId)/participants/$(request.auth.uid)
+        );
     }
 
     function roomDoc(roomId) {
@@ -46,11 +54,12 @@ service firebase.storage {
     }
 
     match /chatrooms/{roomId}/{mediaType}/{fileName} {
-      allow read: if request.auth != null && roomIsActive(roomId);
+      allow read: if roomIsActive(roomId)
+        && (isAdmin() || isParticipant(roomId));
 
       allow write: if isAdmin()
         || (
-          request.auth != null
+          isParticipant(roomId)
           && roomIsActive(roomId)
           && mediaWriteAllowed(roomId, mediaType)
         );

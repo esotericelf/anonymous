@@ -4,7 +4,15 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function isAdmin() {
       return request.auth != null
-        && request.auth.token.email == "esoteric.elf@gmail.com";
+        && request.auth.token.email == "esoteric.elf@gmail.com"
+        && request.auth.token.email_verified == true;
+    }
+
+    function isParticipant(roomId) {
+      return request.auth != null
+        && exists(
+          /databases/$(database)/documents/chatrooms/$(roomId)/participants/$(request.auth.uid)
+        );
     }
 
     function roomDoc(roomId) {
@@ -27,7 +35,6 @@ service cloud.firestore {
       ).data;
     }
 
-    // readMessageFrom / canReadFrom evaluated before any media concerns
     function canReadMessage(roomId) {
       let participant = getParticipant(roomId);
       return resource.data.timestamp >= participant.historyAccessCutoff
@@ -37,7 +44,6 @@ service cloud.firestore {
         );
     }
 
-    // sendMessageTo / canSendTo must pass before mediaAllowed
     function recipientsAllowed(roomId) {
       let participant = getParticipant(roomId);
       return "ALL" in participant.canSendTo
@@ -72,16 +78,36 @@ service cloud.firestore {
         );
     }
 
+    // Room documents must NEVER receive new passwordHash values
+    // (credentials live under /secrets/credentials; Admin SDK join only).
     match /chatrooms/{roomId} {
-      allow read: if request.auth != null;
-      allow write: if isAdmin();
+      allow read: if isAdmin() || isParticipant(roomId);
+
+      allow create: if isAdmin()
+        && !('passwordHash' in request.resource.data);
+
+      allow update: if isAdmin()
+        && (
+          !('passwordHash' in request.resource.data)
+          || (
+            'passwordHash' in resource.data
+            && request.resource.data.passwordHash == resource.data.passwordHash
+          )
+        );
+
+      allow delete: if isAdmin();
+
+      // Password material: Admin SDK join path only (no client reads).
+      match /secrets/{secretId} {
+        allow read: if false;
+        allow write: if isAdmin();
+      }
 
       match /participants/{participantId} {
-        allow read: if request.auth != null;
+        allow read: if isAdmin() || isParticipant(roomId);
 
-        allow create: if request.auth != null
-          && request.auth.uid == participantId
-          && roomIsActive(roomId);
+        // Join must go through /api/rooms/join (Admin SDK). No client self-create.
+        allow create: if false;
 
         allow update: if isAdmin()
           || (
@@ -100,15 +126,14 @@ service cloud.firestore {
       match /messages/{messageId} {
         allow read: if isAdmin()
           || (
-            request.auth != null
+            isParticipant(roomId)
             && roomIsActive(roomId)
             && canReadMessage(roomId)
           );
 
-        // Cascade: sender + sendMessageTo, then media flags/size
         allow create: if isAdmin()
           || (
-            request.auth != null
+            isParticipant(roomId)
             && roomIsActive(roomId)
             && request.resource.data.senderId == request.auth.uid
             && recipientsAllowed(roomId)

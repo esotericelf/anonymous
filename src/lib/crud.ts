@@ -2,6 +2,7 @@ import {
   addDoc,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -17,6 +18,13 @@ import {
 } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
+import {
+  DEFAULT_PARTICIPANT_PERMISSIONS,
+  type ParticipantPermissions,
+} from "@/lib/permissions";
+
+export type { ParticipantPermissions };
+export { DEFAULT_PARTICIPANT_PERMISSIONS };
 
 /**
  * Authorization fields (aliases used in product language):
@@ -24,17 +32,6 @@ import { db, storage } from "@/lib/firebase";
  * - canSendTo    ≈ sendMessageTo
  * Media flags are evaluated only after recipient/sender array checks pass.
  */
-export interface ParticipantPermissions {
-  canReadFrom: string[];
-  canSendTo: string[];
-  allowLinks: boolean;
-  allowFiles: boolean;
-  maxFileSizeMB: number;
-  allowImages: boolean;
-  maxImageSizeMB: number;
-  allowVideos: boolean;
-  maxVideoSizeMB: number;
-}
 
 export interface Participant {
   uid: string;
@@ -61,23 +58,12 @@ export type RoomStatus = "active" | "terminated";
 export interface Chatroom {
   id: string;
   title: string;
-  passwordHash: string;
+  /** @deprecated Never exposed to clients; stored under secrets/credentials. */
+  passwordHash?: string;
   createdAt: any;
   status?: RoomStatus;
   allowSelfIdentify?: boolean;
 }
-
-export const DEFAULT_PARTICIPANT_PERMISSIONS: ParticipantPermissions = {
-  canReadFrom: ["ALL"],
-  canSendTo: ["ALL"],
-  allowLinks: true,
-  allowFiles: true,
-  maxFileSizeMB: 10,
-  allowImages: true,
-  maxImageSizeMB: 5,
-  allowVideos: true,
-  maxVideoSizeMB: 50,
-};
 
 export function isRoomActive(room: Chatroom | null | undefined): boolean {
   return !room?.status || room.status === "active";
@@ -159,12 +145,19 @@ export async function createRoom(
   passwordHash: string,
   options?: { allowSelfIdentify?: boolean }
 ): Promise<void> {
+  // Public room metadata — never include passwordHash here.
   await setDoc(doc(db, "chatrooms", roomId), {
     title,
-    passwordHash,
     status: "active" as RoomStatus,
     allowSelfIdentify: options?.allowSelfIdentify ?? true,
     createdAt: serverTimestamp(),
+  });
+
+  // Credentials are unreadable to clients (rules: allow read: if false).
+  await setDoc(doc(db, "chatrooms", roomId, "secrets", "credentials"), {
+    passwordHash,
+    algorithm: "sha256",
+    updatedAt: serverTimestamp(),
   });
 }
 
@@ -172,7 +165,21 @@ export async function rotateRoomPassword(
   roomId: string,
   passwordHash: string
 ): Promise<void> {
-  await updateDoc(doc(db, "chatrooms", roomId), { passwordHash });
+  await setDoc(
+    doc(db, "chatrooms", roomId, "secrets", "credentials"),
+    {
+      passwordHash,
+      algorithm: "sha256",
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  );
+  // Strip legacy field if present on the room document.
+  await updateDoc(doc(db, "chatrooms", roomId), {
+    passwordHash: deleteField(),
+  }).catch(() => {
+    // Room may not have had a legacy hash field.
+  });
 }
 
 export async function updateRoomSettings(
@@ -211,7 +218,7 @@ export async function listChatrooms(): Promise<Chatroom[]> {
 
 async function deleteCollectionDocs(
   roomId: string,
-  subcollection: "messages" | "participants"
+  subcollection: "messages" | "participants" | "favorites" | "secrets"
 ): Promise<void> {
   const snapshot = await getDocs(
     collection(db, "chatrooms", roomId, subcollection)
@@ -227,7 +234,7 @@ async function deleteCollectionDocs(
   }
 }
 
-/** Kill switch: mark terminated, then wipe messages + members (participants). */
+/** Kill switch: mark terminated, then wipe messages + members + secrets. */
 export async function terminateChatroom(roomId: string): Promise<void> {
   await updateDoc(doc(db, "chatrooms", roomId), {
     status: "terminated" as RoomStatus,
@@ -235,6 +242,8 @@ export async function terminateChatroom(roomId: string): Promise<void> {
   });
   await deleteCollectionDocs(roomId, "messages");
   await deleteCollectionDocs(roomId, "participants");
+  await deleteCollectionDocs(roomId, "favorites");
+  await deleteCollectionDocs(roomId, "secrets");
 }
 
 export async function participantExists(
@@ -247,22 +256,15 @@ export async function participantExists(
   return snapshot.exists();
 }
 
+/** @deprecated Client self-join is forbidden. Use /api/rooms/join instead. */
 export async function joinRoomAsParticipant(
-  roomId: string,
-  uid: string,
-  permissions: ParticipantPermissions,
-  historyCutoffDate: Date
+  _roomId: string,
+  _uid: string,
+  _permissions: ParticipantPermissions,
+  _historyCutoffDate: Date
 ): Promise<void> {
-  await setDoc(
-    doc(db, "chatrooms", roomId, "participants", uid),
-    {
-      uid,
-      role: "member" as const,
-      displayName: null,
-      historyAccessCutoff: Timestamp.fromDate(historyCutoffDate),
-      ...permissions,
-    },
-    { merge: true }
+  throw new Error(
+    "Client participant create is disabled. Join via /api/rooms/join."
   );
 }
 
