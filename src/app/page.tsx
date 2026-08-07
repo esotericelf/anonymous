@@ -3,6 +3,15 @@
 import { FormEvent, Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  DoorOpen,
+  KeyRound,
+  LoaderCircle,
+  LockKeyhole,
+  MessageCircle,
+  ShieldCheck,
+  UserRound,
+} from "lucide-react";
+import {
   joinRoomSecure,
   loginAnonymously,
   loginAsAdmin,
@@ -71,124 +80,164 @@ function HomePageContent() {
   }
 
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-background">
-      <header className="bg-header px-6 py-5 text-white">
-        <p className="font-display text-3xl tracking-tight sm:text-4xl">
-          Anonymous
-        </p>
-        <p className="mt-1 text-sm text-white/80">
-          Enter a private room, or open the admin portal.
-        </p>
-      </header>
+    <div className="app-shell overflow-hidden">
+      <div
+        aria-hidden
+        className="atmosphere-orb left-[-4rem] top-16 h-56 w-56 bg-[#9ecfbf]/70"
+      />
+      <div
+        aria-hidden
+        className="atmosphere-orb bottom-10 right-[-3rem] h-64 w-64 bg-[#b7d7cc]/60"
+        style={{ animationDelay: "1.4s" }}
+      />
 
-      <main className="mx-auto flex w-full max-w-lg flex-1 flex-col px-6 py-10">
-        <div className="flex gap-1 border-b border-border">
-          <button
-            type="button"
-            onClick={() => {
-              setTab("user");
-              setError(null);
-            }}
-            className={`px-4 py-2.5 text-sm transition-colors ${
-              tab === "user"
-                ? "border-b-2 border-accent text-accent"
-                : "text-muted hover:text-foreground"
-            }`}
-          >
-            User Join
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setTab("admin");
-              setError(null);
-            }}
-            className={`px-4 py-2.5 text-sm transition-colors ${
-              tab === "admin"
-                ? "border-b-2 border-accent text-accent"
-                : "text-muted hover:text-foreground"
-            }`}
-          >
-            Admin Portal
-          </button>
+      <main className="relative mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-6 py-12 sm:py-16">
+        <div className="animate-fade-rise flex flex-col items-start gap-5">
+          <span className="brand-mark" aria-hidden>
+            <MessageCircle className="size-6" strokeWidth={1.75} />
+          </span>
+          <div>
+            <h1 className="font-display text-5xl tracking-tight text-ink sm:text-6xl">
+              Anonymous
+            </h1>
+            <p className="mt-3 max-w-sm text-base leading-relaxed text-muted">
+              Private rooms for quiet conversations.
+            </p>
+          </div>
         </div>
 
-        <div className="mt-6 border border-border bg-surface p-6 shadow-sm sm:p-8">
-          {tab === "user" ? (
-            <form onSubmit={handleUserJoin} className="flex flex-col gap-5">
-              <label className="flex flex-col gap-2">
-                <span className="text-xs font-medium uppercase tracking-[0.12em] text-muted">
-                  Room ID
-                </span>
-                <input
-                  type="text"
-                  value={roomId}
-                  onChange={(e) => setRoomId(e.target.value)}
-                  autoComplete="off"
-                  required
-                  className="rounded-md border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-accent"
-                />
-              </label>
+        <div className="animate-fade-rise-delay mt-10 space-y-5">
+          <div className="segment" role="tablist" aria-label="Portal mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "user"}
+              data-active={tab === "user"}
+              onClick={() => {
+                setTab("user");
+                setError(null);
+              }}
+              className="segment-btn"
+            >
+              <DoorOpen className="size-4" />
+              Join room
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "admin"}
+              data-active={tab === "admin"}
+              onClick={() => {
+                setTab("admin");
+                setError(null);
+              }}
+              className="segment-btn"
+            >
+              <ShieldCheck className="size-4" />
+              Admin
+            </button>
+          </div>
 
-              <label className="flex flex-col gap-2">
-                <span className="text-xs font-medium uppercase tracking-[0.12em] text-muted">
-                  Room Password
-                </span>
-                <input
-                  type="password"
-                  value={roomPassword}
-                  onChange={(e) => setRoomPassword(e.target.value)}
-                  autoComplete="current-password"
-                  required
-                  className="rounded-md border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-accent"
-                />
-              </label>
-
-              <label className="flex flex-col gap-2">
-                <span className="text-xs font-medium uppercase tracking-[0.12em] text-muted">
-                  Display Name / Identity
-                  <span className="ml-1 normal-case tracking-normal opacity-70">
-                    (optional)
+          <div className="panel p-6 sm:p-7">
+            {tab === "user" ? (
+              <form onSubmit={handleUserJoin} className="flex flex-col gap-4">
+                <label className="flex flex-col gap-2">
+                  <span className="text-xs font-medium tracking-[0.08em] text-muted uppercase">
+                    Room ID
                   </span>
-                </span>
-                <input
-                  type="text"
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  autoComplete="nickname"
-                  className="rounded-md border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-accent"
-                />
-              </label>
+                  <span className="relative">
+                    <KeyRound className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+                    <input
+                      type="text"
+                      value={roomId}
+                      onChange={(e) => setRoomId(e.target.value)}
+                      autoComplete="off"
+                      required
+                      placeholder="room-id"
+                      className="field"
+                    />
+                  </span>
+                </label>
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="mt-1 rounded-md bg-accent px-4 py-3 text-sm font-medium text-white transition hover:bg-accent-hover disabled:opacity-60"
-              >
-                {loading ? "Joining…" : "Join Room"}
-              </button>
-            </form>
-          ) : (
-            <div className="flex flex-col gap-5">
-              <p className="text-sm leading-relaxed text-muted">
-                Sign in with the authorized Google account to manage rooms.
+                <label className="flex flex-col gap-2">
+                  <span className="text-xs font-medium tracking-[0.08em] text-muted uppercase">
+                    Room password
+                  </span>
+                  <span className="relative">
+                    <LockKeyhole className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+                    <input
+                      type="password"
+                      value={roomPassword}
+                      onChange={(e) => setRoomPassword(e.target.value)}
+                      autoComplete="current-password"
+                      required
+                      placeholder="Access key"
+                      className="field"
+                    />
+                  </span>
+                </label>
+
+                <label className="flex flex-col gap-2">
+                  <span className="text-xs font-medium tracking-[0.08em] text-muted uppercase">
+                    Display name
+                    <span className="ml-1 normal-case tracking-normal opacity-70">
+                      optional
+                    </span>
+                  </span>
+                  <span className="relative">
+                    <UserRound className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+                    <input
+                      type="text"
+                      value={displayName}
+                      onChange={(e) => setDisplayName(e.target.value)}
+                      autoComplete="nickname"
+                      placeholder="How others see you"
+                      className="field"
+                    />
+                  </span>
+                </label>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="btn btn-primary mt-1 py-3"
+                >
+                  {loading ? (
+                    <LoaderCircle className="size-4 animate-spin" />
+                  ) : (
+                    <DoorOpen className="size-4" />
+                  )}
+                  {loading ? "Joining…" : "Enter room"}
+                </button>
+              </form>
+            ) : (
+              <div className="flex flex-col gap-5">
+                <p className="text-sm leading-relaxed text-muted">
+                  Sign in with the authorized Google account to create rooms and
+                  manage participant permissions.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleAdminLogin}
+                  disabled={loading}
+                  className="btn btn-primary py-3"
+                >
+                  {loading ? (
+                    <LoaderCircle className="size-4 animate-spin" />
+                  ) : (
+                    <ShieldCheck className="size-4" />
+                  )}
+                  {loading ? "Signing in…" : "Sign in with Google"}
+                </button>
+              </div>
+            )}
+
+            {error && (
+              <p className="mt-5 text-sm text-danger" role="alert">
+                {error}
               </p>
-              <button
-                type="button"
-                onClick={handleAdminLogin}
-                disabled={loading}
-                className="rounded-md bg-accent px-4 py-3 text-sm font-medium text-white transition hover:bg-accent-hover disabled:opacity-60"
-              >
-                {loading ? "Signing in…" : "Sign in with Google"}
-              </button>
-            </div>
-          )}
-
-          {error && (
-            <p className="mt-5 text-sm text-danger" role="alert">
-              {error}
-            </p>
-          )}
+            )}
+          </div>
         </div>
       </main>
     </div>
@@ -199,7 +248,8 @@ export default function HomePage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-full flex-1 items-center justify-center text-muted">
+        <div className="app-shell flex items-center justify-center gap-2 text-muted">
+          <LoaderCircle className="size-4 animate-spin" />
           Loading…
         </div>
       }
