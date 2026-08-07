@@ -21,9 +21,15 @@ service firebase.storage {
       ).data;
     }
 
-    function roomIsActive(roomId) {
+    function roomAllowsChat(roomId) {
       return !('status' in roomDoc(roomId))
         || roomDoc(roomId).status == "active";
+    }
+
+    function roomAllowsPresence(roomId) {
+      return !('status' in roomDoc(roomId))
+        || roomDoc(roomId).status == "active"
+        || roomDoc(roomId).status == "locked";
     }
 
     function getParticipant(roomId) {
@@ -54,14 +60,18 @@ service firebase.storage {
     }
 
     match /chatrooms/{roomId}/{mediaType}/{fileName} {
-      allow read: if roomIsActive(roomId)
+      // Locked rooms still allow media reads for admitted participants.
+      allow read: if roomAllowsPresence(roomId)
         && (isAdmin() || isParticipant(roomId));
 
-      allow write: if isAdmin()
-        || (
-          isParticipant(roomId)
-          && roomIsActive(roomId)
-          && mediaWriteAllowed(roomId, mediaType)
+      // No uploads while locked — including admin.
+      allow write: if roomAllowsChat(roomId)
+        && (
+          isAdmin()
+          || (
+            isParticipant(roomId)
+            && mediaWriteAllowed(roomId, mediaType)
+          )
         );
     }
   }

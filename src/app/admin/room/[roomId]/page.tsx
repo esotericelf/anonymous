@@ -8,12 +8,14 @@ import {
   Copy,
   KeyRound,
   LoaderCircle,
+  LockKeyhole,
   Mail,
   MessageCircle,
   RefreshCw,
   Settings2,
   ShieldCheck,
   Trash2,
+  UnlockKeyhole,
   Users,
 } from "lucide-react";
 import {
@@ -25,11 +27,15 @@ import {
   watchAuth,
 } from "@/lib/auth";
 import {
+  canRemainInRoom,
   getChatroom,
   isRoomActive,
+  isRoomLocked,
+  lockChatroom,
   rotateRoomPassword,
   subscribeParticipants,
   terminateChatroom,
+  unlockChatroom,
   updateParticipantSettings,
   updateRoomSettings,
   type Chatroom,
@@ -239,6 +245,28 @@ export default function AdminRoomPage({
     }
   }
 
+  async function handleToggleLock() {
+    setError(null);
+    setSuccess(null);
+    try {
+      if (isRoomLocked(room)) {
+        await unlockChatroom(roomId);
+        setRoom((prev) => (prev ? { ...prev, status: "active" } : prev));
+        setSuccess("Room unlocked. Chat activity restored.");
+      } else {
+        await lockChatroom(roomId);
+        setRoom((prev) => (prev ? { ...prev, status: "locked" } : prev));
+        setSuccess(
+          "Room locked. Admitted participants stay connected; chat activity is paused."
+        );
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to update room lock."
+      );
+    }
+  }
+
   async function handleKillRoom() {
     const confirmed = window.confirm(
       `Delete / kill chatroom “${roomId}”? This permanently wipes all chat history, members, secrets, and media in Storage. Connected users will be ejected.`
@@ -271,6 +299,8 @@ export default function AdminRoomPage({
   }
 
   const active = isRoomActive(room);
+  const locked = isRoomLocked(room);
+  const stayable = canRemainInRoom(room);
 
   return (
     <div className="app-shell">
@@ -286,12 +316,15 @@ export default function AdminRoomPage({
               </p>
               <p className="text-sm text-muted">
                 Room permissions · {room?.title ?? roomId}
-                {!active && <span className="ml-2 text-danger">terminated</span>}
+                {locked && <span className="ml-2 text-accent">locked</span>}
+                {!stayable && room && (
+                  <span className="ml-2 text-danger">terminated</span>
+                )}
               </p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            {active && (
+            {stayable && (
               <Link
                 href={`/chat/${encodeURIComponent(roomId)}`}
                 className="btn btn-soft"
@@ -319,14 +352,29 @@ export default function AdminRoomPage({
               <input
                 type="checkbox"
                 checked={room?.allowSelfIdentify !== false}
-                disabled={!active}
+                disabled={!stayable}
                 onChange={(e) => void handleToggleSelfIdentify(e.target.checked)}
               />
               Allow self-identify
             </label>
             <button
               type="button"
-              disabled={!active}
+              disabled={!stayable}
+              onClick={() => void handleToggleLock()}
+              className={`btn !px-3 !py-2 text-xs ${
+                locked ? "btn-soft" : "btn-ghost"
+              }`}
+            >
+              {locked ? (
+                <UnlockKeyhole className="size-3.5" />
+              ) : (
+                <LockKeyhole className="size-3.5" />
+              )}
+              {locked ? "Unlock room" : "Lock room"}
+            </button>
+            <button
+              type="button"
+              disabled={!stayable}
               onClick={() => void handleRotateKey()}
               className="btn btn-ghost !px-3 !py-2 text-xs"
             >
@@ -335,7 +383,7 @@ export default function AdminRoomPage({
             </button>
             <button
               type="button"
-              disabled={!active}
+              disabled={!stayable}
               onClick={() => void handleKillRoom()}
               className="btn btn-danger !px-3 !py-2 text-xs"
             >
@@ -611,7 +659,7 @@ export default function AdminRoomPage({
 
                 <button
                   type="submit"
-                  disabled={saving || !active}
+                  disabled={saving || !stayable}
                   className="btn btn-primary py-3"
                 >
                   {saving ? (

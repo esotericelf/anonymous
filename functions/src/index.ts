@@ -132,8 +132,15 @@ export const joinRoom = onCall({ enforceAppCheck: false }, async (request) => {
     throw new HttpsError("not-found", "Room not found.");
   }
 
-  if (roomSnap.get("status") === "terminated") {
+  const roomStatus = roomSnap.get("status");
+  if (roomStatus === "terminated") {
     throw new HttpsError("failed-precondition", "This room has been terminated.");
+  }
+  if (roomStatus === "locked") {
+    throw new HttpsError(
+      "failed-precondition",
+      "This room is locked. New joins are disabled."
+    );
   }
 
   const storedHash = await getStoredPasswordHash(roomId);

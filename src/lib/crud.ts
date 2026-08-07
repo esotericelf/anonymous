@@ -52,7 +52,7 @@ export interface Message {
   isBookmarkedByAdmin?: boolean;
 }
 
-export type RoomStatus = "active" | "terminated";
+export type RoomStatus = "active" | "locked" | "terminated";
 
 export interface Chatroom {
   id: string;
@@ -64,8 +64,23 @@ export interface Chatroom {
   allowSelfIdentify?: boolean;
 }
 
+/** Room accepts chat writes (send / upload / identity edits). */
 export function isRoomActive(room: Chatroom | null | undefined): boolean {
   return !room?.status || room.status === "active";
+}
+
+/** Soft lock: admitted participants stay; no new chat activity. */
+export function isRoomLocked(room: Chatroom | null | undefined): boolean {
+  return room?.status === "locked";
+}
+
+/**
+ * Room still exists for admitted participants (active or locked).
+ * Missing / terminated / wiped rooms are not stayable.
+ */
+export function canRemainInRoom(room: Chatroom | null | undefined): boolean {
+  if (!room) return false;
+  return isRoomActive(room) || isRoomLocked(room);
 }
 
 /** Cascade: recipients/send arrays first, then media flags + size. */
@@ -183,9 +198,23 @@ export async function rotateRoomPassword(
 
 export async function updateRoomSettings(
   roomId: string,
-  settings: Partial<Pick<Chatroom, "allowSelfIdentify" | "title">>
+  settings: Partial<Pick<Chatroom, "allowSelfIdentify" | "title" | "status">>
 ): Promise<void> {
   await updateDoc(doc(db, "chatrooms", roomId), settings);
+}
+
+/** Lock room: block chat activity; keep participants and history. */
+export async function lockChatroom(roomId: string): Promise<void> {
+  await updateDoc(doc(db, "chatrooms", roomId), {
+    status: "locked" as RoomStatus,
+  });
+}
+
+/** Unlock room: restore chat activity for admitted participants. */
+export async function unlockChatroom(roomId: string): Promise<void> {
+  await updateDoc(doc(db, "chatrooms", roomId), {
+    status: "active" as RoomStatus,
+  });
 }
 
 export async function getChatroom(roomId: string): Promise<Chatroom | null> {

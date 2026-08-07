@@ -18,6 +18,7 @@ import {
   ImageIcon,
   LinkIcon,
   LoaderCircle,
+  LockKeyhole,
   MessageCircle,
   Printer,
   Search,
@@ -38,8 +39,9 @@ import {
 import {
   DEFAULT_PARTICIPANT_PERMISSIONS,
   assertSendAuthorization,
+  canRemainInRoom,
   getParticipant,
-  isRoomActive,
+  isRoomLocked,
   sendMessage,
   subscribeChatroom,
   subscribeMessages,
@@ -175,20 +177,17 @@ export default function ChatRoomPage({
     if (!authReady || !user || loadError) return;
 
     return subscribeChatroom(roomId, (nextRoom) => {
-      if (!nextRoom) {
-        setLoadError("Room not found.");
-        return;
-      }
-
-      setRoom(nextRoom);
-
-      if (!isRoomActive(nextRoom)) {
+      // Kill / missing room: leave. Locked rooms keep admitted sessions.
+      if (!canRemainInRoom(nextRoom)) {
         setBootingOut(true);
         void (async () => {
           await purgeClientSession();
           router.replace(`/?room=${encodeURIComponent(roomId)}`);
         })();
+        return;
       }
+
+      setRoom(nextRoom);
     });
   }, [authReady, user, roomId, loadError, router]);
 
@@ -249,6 +248,10 @@ export default function ChatRoomPage({
     setSending(true);
 
     try {
+      if (isRoomLocked(room)) {
+        throw new Error("This room is locked. Chat activity is disabled.");
+      }
+
       const recipientIds = resolveRecipients();
       const trimmed = text.trim();
       const type = linkMode ? "link" : "text";
@@ -284,6 +287,10 @@ export default function ChatRoomPage({
     setError(null);
 
     try {
+      if (isRoomLocked(room)) {
+        throw new Error("This room is locked. Chat activity is disabled.");
+      }
+
       const recipientIds = resolveRecipients();
       const size = fileSizeMB(file);
 
@@ -386,11 +393,13 @@ export default function ChatRoomPage({
     }
   }
 
+  const locked = isRoomLocked(room);
+
   if (bootingOut) {
     return (
       <div className="app-shell flex items-center justify-center gap-2 text-muted">
         <LoaderCircle className="size-4 animate-spin" />
-        Room terminated. Returning to join screen…
+        Room unavailable. Returning to join screen…
       </div>
     );
   }
@@ -435,11 +444,17 @@ export default function ChatRoomPage({
               <p className="text-xs text-muted">
                 {room?.title ?? roomId} ·{" "}
                 <span className="font-mono">{roomId}</span>
+                {locked && (
+                  <span className="ml-2 inline-flex items-center gap-1 text-accent">
+                    <LockKeyhole className="size-3" />
+                    locked
+                  </span>
+                )}
               </p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {(allowSelfIdentify || admin) && (
+            {(allowSelfIdentify || admin) && !locked && (
               <button
                 type="button"
                 onClick={() => setShowIdentity(true)}
@@ -615,6 +630,19 @@ export default function ChatRoomPage({
 
       <footer className="composer no-print sticky bottom-0 px-4 py-3 sm:px-6">
         <div className="mx-auto w-full max-w-3xl">
+          {locked ? (
+            <div className="flex items-start gap-3 rounded-xl border border-accent/20 bg-accent-soft px-4 py-3 text-sm text-foreground">
+              <LockKeyhole className="mt-0.5 size-4 shrink-0 text-accent" />
+              <div>
+                <p className="font-medium">Room locked</p>
+                <p className="mt-1 text-muted">
+                  Chat activity is paused. You can stay connected and keep your
+                  history; messaging resumes when an admin unlocks the room.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <>
           {!canSendToAll && (
             <label className="mb-3 flex flex-col gap-1.5">
               <span className="text-xs font-medium tracking-[0.08em] text-muted uppercase">
@@ -768,6 +796,8 @@ export default function ChatRoomPage({
               )}
             </div>
           </form>
+            </>
+          )}
 
           {error && (
             <p className="mt-3 text-sm text-danger" role="alert">

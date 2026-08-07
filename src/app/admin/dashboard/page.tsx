@@ -8,6 +8,7 @@ import {
   Hash,
   KeyRound,
   LoaderCircle,
+  LockKeyhole,
   LogOut,
   Mail,
   MessageCircle,
@@ -17,6 +18,7 @@ import {
   ShieldCheck,
   Trash2,
   Type,
+  UnlockKeyhole,
 } from "lucide-react";
 import {
   copyInviteToClipboard,
@@ -29,8 +31,11 @@ import {
 } from "@/lib/auth";
 import {
   createRoom,
+  isRoomLocked,
   listChatrooms,
+  lockChatroom,
   terminateChatroom,
+  unlockChatroom,
   type Chatroom,
 } from "@/lib/crud";
 
@@ -127,6 +132,36 @@ export default function AdminDashboardPage() {
       setError(err instanceof Error ? err.message : "Failed to create room.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleToggleLock(room: Chatroom) {
+    setError(null);
+    setSuccess(null);
+    try {
+      if (isRoomLocked(room)) {
+        await unlockChatroom(room.id);
+        setRooms((prev) =>
+          prev.map((entry) =>
+            entry.id === room.id ? { ...entry, status: "active" } : entry
+          )
+        );
+        setSuccess(`Room “${room.id}” unlocked. Chat activity restored.`);
+      } else {
+        await lockChatroom(room.id);
+        setRooms((prev) =>
+          prev.map((entry) =>
+            entry.id === room.id ? { ...entry, status: "locked" } : entry
+          )
+        );
+        setSuccess(
+          `Room “${room.id}” locked. Participants stay connected; chat activity is paused.`
+        );
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to update room lock."
+      );
     }
   }
 
@@ -339,6 +374,9 @@ export default function AdminDashboardPage() {
                     <p className="text-sm font-medium">{room.title}</p>
                     <p className="mt-0.5 font-mono text-xs text-muted">
                       {room.id}
+                      {isRoomLocked(room) && (
+                        <span className="ml-2 text-accent">locked</span>
+                      )}
                       {room.status === "terminated" && (
                         <span className="ml-2 text-danger">terminated</span>
                       )}
@@ -361,6 +399,20 @@ export default function AdminDashboardPage() {
                           <Settings2 className="size-3.5" />
                           Manage
                         </Link>
+                        <button
+                          type="button"
+                          onClick={() => void handleToggleLock(room)}
+                          className={`btn !px-3 !py-1.5 text-xs ${
+                            isRoomLocked(room) ? "btn-soft" : "btn-ghost"
+                          }`}
+                        >
+                          {isRoomLocked(room) ? (
+                            <UnlockKeyhole className="size-3.5" />
+                          ) : (
+                            <LockKeyhole className="size-3.5" />
+                          )}
+                          {isRoomLocked(room) ? "Unlock" : "Lock"}
+                        </button>
                         <button
                           type="button"
                           onClick={() => void handleKillRoom(room.id)}
