@@ -62,14 +62,32 @@ export function generateRoomKey(length = 12): string {
   return Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("");
 }
 
-export function buildInviteText(roomId: string, roomKey: string): string {
+/** URL-safe random room ID used when admin leaves Room ID blank. */
+export function generateRoomId(length = 10): string {
+  const alphabet = "abcdefghijklmnopqrstuvwxyz0123456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(length));
+  return Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("");
+}
+
+/** One-click invite URL that carries room ID + access key. */
+export function buildInviteLink(roomId: string, roomKey: string): string {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const link = `${origin}/?room=${encodeURIComponent(roomId)}`;
+  const params = new URLSearchParams({
+    room: roomId,
+    key: roomKey,
+  });
+  return `${origin}/?${params.toString()}`;
+}
+
+export function buildInviteText(roomId: string, roomKey: string): string {
+  const link = buildInviteLink(roomId, roomKey);
   return [
     "You're invited to an Anonymous chat room.",
+    "Open this link to join automatically:",
+    link,
+    "",
     `Room ID: ${roomId}`,
     `Access Key: ${roomKey}`,
-    `Link: ${link}`,
   ].join("\n");
 }
 

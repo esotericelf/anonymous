@@ -21,8 +21,10 @@ import {
   UnlockKeyhole,
 } from "lucide-react";
 import {
+  buildInviteLink,
   copyInviteToClipboard,
   emailInvite,
+  generateRoomId,
   generateRoomKey,
   hashPassword,
   isAdminUser,
@@ -31,6 +33,7 @@ import {
 } from "@/lib/auth";
 import {
   createRoom,
+  getChatroom,
   isRoomLocked,
   listChatrooms,
   lockChatroom,
@@ -99,6 +102,24 @@ export default function AdminDashboardPage() {
     };
   }, [authorized]);
 
+  async function allocateRoomId(preferred: string): Promise<string> {
+    if (preferred) {
+      const existing = await getChatroom(preferred);
+      if (existing) {
+        throw new Error(`Room ID “${preferred}” is already in use.`);
+      }
+      return preferred;
+    }
+
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const candidate = generateRoomId();
+      const existing = await getChatroom(candidate);
+      if (!existing) return candidate;
+    }
+
+    throw new Error("Could not allocate a unique room ID. Try again.");
+  }
+
   async function handleCreateRoom(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
@@ -107,21 +128,21 @@ export default function AdminDashboardPage() {
     setLoading(true);
 
     try {
-      const trimmedId = roomId.trim();
       const trimmedTitle = title.trim();
       const key = password.trim() || generateRoomKey();
 
-      if (!trimmedId || !trimmedTitle) {
-        throw new Error("Room ID and title are required.");
+      if (!trimmedTitle) {
+        throw new Error("Room title is required.");
       }
 
+      const allocatedId = await allocateRoomId(roomId.trim());
       const passwordHash = await hashPassword(key);
-      await createRoom(trimmedId, trimmedTitle, passwordHash, {
+      await createRoom(allocatedId, trimmedTitle, passwordHash, {
         allowSelfIdentify,
       });
 
-      setCreatedInvite({ roomId: trimmedId, key });
-      setSuccess(`Room “${trimmedId}” created.`);
+      setCreatedInvite({ roomId: allocatedId, key });
+      setSuccess(`Room “${allocatedId}” created.`);
       setRoomId("");
       setTitle("");
       setPassword(generateRoomKey());
@@ -232,6 +253,9 @@ export default function AdminDashboardPage() {
             <label className="flex flex-col gap-2 sm:col-span-1">
               <span className="text-xs font-medium tracking-[0.08em] text-muted uppercase">
                 Room ID
+                <span className="ml-1 normal-case tracking-normal opacity-70">
+                  optional
+                </span>
               </span>
               <span className="relative">
                 <Hash className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
@@ -239,7 +263,8 @@ export default function AdminDashboardPage() {
                   type="text"
                   value={roomId}
                   onChange={(e) => setRoomId(e.target.value)}
-                  required
+                  placeholder="Leave blank for random"
+                  autoComplete="off"
                   className="field"
                 />
               </span>
@@ -316,6 +341,13 @@ export default function AdminDashboardPage() {
                 Share Room ID <strong>{createdInvite.roomId}</strong> and key{" "}
                 <strong className="font-mono">{createdInvite.key}</strong>
               </p>
+              <p className="break-all font-mono text-xs text-muted">
+                {buildInviteLink(createdInvite.roomId, createdInvite.key)}
+              </p>
+              <p className="text-xs text-muted">
+                Recipients who open the invite link are signed in anonymously and
+                admitted to the room automatically.
+              </p>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -328,7 +360,7 @@ export default function AdminDashboardPage() {
                   className="btn btn-primary !px-3 !py-2 text-xs"
                 >
                   <Copy className="size-3.5" />
-                  Copy link + key
+                  Copy invite link
                 </button>
                 <button
                   type="button"

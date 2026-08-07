@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, Suspense, useEffect, useState } from "react";
+import { FormEvent, Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   DoorOpen,
@@ -29,11 +29,44 @@ function HomePageContent() {
   const [displayName, setDisplayName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [autoJoining, setAutoJoining] = useState(false);
+  const autoJoinStarted = useRef(false);
 
   useEffect(() => {
     const fromQuery = searchParams.get("room");
+    const keyFromQuery = searchParams.get("key");
     if (fromQuery) setRoomId(fromQuery);
+    if (keyFromQuery) setRoomPassword(keyFromQuery);
   }, [searchParams]);
+
+  /** Invite links: /?room=ID&key=KEY → anonymous auth + trusted join + chat. */
+  useEffect(() => {
+    const fromQuery = searchParams.get("room")?.trim();
+    const keyFromQuery = searchParams.get("key") ?? "";
+    if (!fromQuery || !keyFromQuery || autoJoinStarted.current) return;
+
+    autoJoinStarted.current = true;
+    setTab("user");
+    setAutoJoining(true);
+    setLoading(true);
+    setError(null);
+
+    void (async () => {
+      try {
+        await loginAnonymously();
+        await joinRoomSecure({
+          roomId: fromQuery,
+          password: keyFromQuery,
+        });
+        router.replace(`/chat/${encodeURIComponent(fromQuery)}`);
+      } catch (err) {
+        setError(formatAuthError(err, "Failed to join room from invite link."));
+        setAutoJoining(false);
+        setLoading(false);
+        // Keep room/key filled so the recipient can retry or edit.
+      }
+    })();
+  }, [searchParams, router]);
 
   /** User Join — Anonymous Auth only, then trusted joinRoom callable. */
   async function handleUserJoin(event: FormEvent<HTMLFormElement>) {
@@ -139,7 +172,12 @@ function HomePageContent() {
           </div>
 
           <div className="panel p-6 sm:p-7">
-            {tab === "user" ? (
+            {autoJoining ? (
+              <div className="flex flex-col items-center gap-3 py-6 text-center text-sm text-muted">
+                <LoaderCircle className="size-5 animate-spin text-accent" />
+                <p>Opening your invite and admitting you to the room…</p>
+              </div>
+            ) : tab === "user" ? (
               <form onSubmit={handleUserJoin} className="flex flex-col gap-4">
                 <label className="flex flex-col gap-2">
                   <span className="text-xs font-medium tracking-[0.08em] text-muted uppercase">
