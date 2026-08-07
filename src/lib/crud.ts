@@ -1,7 +1,6 @@
 import {
   addDoc,
   collection,
-  deleteDoc,
   deleteField,
   doc,
   getDoc,
@@ -13,11 +12,11 @@ import {
   setDoc,
   Timestamp,
   updateDoc,
-  writeBatch,
   type Unsubscribe,
 } from "firebase/firestore";
+import { httpsCallable } from "firebase/functions";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
-import { db, storage } from "@/lib/firebase";
+import { db, functions, storage } from "@/lib/firebase";
 import {
   DEFAULT_PARTICIPANT_PERMISSIONS,
   type ParticipantPermissions,
@@ -216,34 +215,18 @@ export async function listChatrooms(): Promise<Chatroom[]> {
   }));
 }
 
-async function deleteCollectionDocs(
-  roomId: string,
-  subcollection: "messages" | "participants" | "favorites" | "secrets"
-): Promise<void> {
-  const snapshot = await getDocs(
-    collection(db, "chatrooms", roomId, subcollection)
-  );
-  const docs = snapshot.docs;
-
-  for (let i = 0; i < docs.length; i += 450) {
-    const batch = writeBatch(db);
-    for (const entry of docs.slice(i, i + 450)) {
-      batch.delete(entry.ref);
-    }
-    await batch.commit();
-  }
-}
-
-/** Kill switch: mark terminated, then wipe messages + members + secrets. */
+/**
+ * Kill switch (trusted): Admin-only callable wipes Firestore room + nested
+ * subcollections and every Storage object under chatrooms/{roomId}/.
+ * Leaves no remnant room document or media.
+ */
 export async function terminateChatroom(roomId: string): Promise<void> {
-  await updateDoc(doc(db, "chatrooms", roomId), {
-    status: "terminated" as RoomStatus,
-    terminatedAt: serverTimestamp(),
-  });
-  await deleteCollectionDocs(roomId, "messages");
-  await deleteCollectionDocs(roomId, "participants");
-  await deleteCollectionDocs(roomId, "favorites");
-  await deleteCollectionDocs(roomId, "secrets");
+  const killRoom = httpsCallable<
+    { roomId: string },
+    { ok: boolean; roomId: string; deletedFiles: number }
+  >(functions, "killRoom");
+
+  await killRoom({ roomId });
 }
 
 export async function participantExists(

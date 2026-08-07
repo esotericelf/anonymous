@@ -117,21 +117,19 @@ export default function AdminDashboardPage() {
 
   async function handleKillRoom(id: string) {
     const confirmed = window.confirm(
-      `Delete / kill chatroom “${id}”? This terminates the room and wipes messages + members.`
+      `Delete / kill chatroom “${id}”? This permanently wipes all chat history, members, secrets, and media in Storage. This cannot be undone.`
     );
     if (!confirmed) return;
 
     setError(null);
     try {
       await terminateChatroom(id);
-      setRooms((prev) =>
-        prev.map((room) =>
-          room.id === id ? { ...room, status: "terminated" } : room
-        )
+      setRooms((prev) => prev.filter((room) => room.id !== id));
+      setSuccess(
+        `Room “${id}” killed. Firestore history and Storage media were purged.`
       );
-      setSuccess(`Room “${id}” terminated.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to terminate room.");
+      setError(err instanceof Error ? err.message : "Failed to kill room.");
     }
   }
 
