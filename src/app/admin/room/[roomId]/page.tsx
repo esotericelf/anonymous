@@ -246,7 +246,7 @@ export default function AdminRoomPage({
 
   if (!authReady || !authorized) {
     return (
-      <div className="flex min-h-full flex-1 items-center justify-center text-muted">
+      <div className="app-shell flex items-center justify-center text-muted">
         Checking admin access…
       </div>
     );
@@ -255,29 +255,28 @@ export default function AdminRoomPage({
   const active = isRoomActive(room);
 
   return (
-    <div className="min-h-full flex-1 bg-background">
-      <header className="bg-header px-6 py-5 text-white">
-        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-end justify-between gap-4">
+    <div className="app-shell">
+      <header className="glass-header px-6 py-5">
+        <div className="animate-fade-rise mx-auto flex w-full max-w-5xl flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="font-display text-3xl tracking-tight">Anonymous</p>
-            <p className="mt-1 text-sm text-white/80">
+            <p className="font-display text-3xl tracking-tight text-slate-800">
+              Anonymous
+            </p>
+            <p className="mt-1 text-sm text-muted">
               Room permissions · {room?.title ?? roomId}
-              {!active && <span className="ml-2 text-red-200">terminated</span>}
+              {!active && <span className="ml-2 text-danger">terminated</span>}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             {active && (
               <Link
                 href={`/chat/${encodeURIComponent(roomId)}`}
-                className="rounded-md border border-white/30 px-3 py-2 text-sm text-white/90 hover:bg-white/10"
+                className="btn-pill btn-pill-ghost"
               >
                 Open chat
               </Link>
             )}
-            <Link
-              href="/admin/dashboard"
-              className="rounded-md border border-white/30 px-3 py-2 text-sm text-white/90 hover:bg-white/10"
-            >
+            <Link href="/admin/dashboard" className="btn-pill btn-pill-ghost">
               Dashboard
             </Link>
           </div>
@@ -285,15 +284,16 @@ export default function AdminRoomPage({
       </header>
 
       <div className="mx-auto w-full max-w-5xl px-6 py-8">
-        <section className="mb-6 border border-border bg-surface p-5 shadow-sm">
-          <h2 className="text-sm font-medium">Room controls</h2>
-          <div className="mt-4 flex flex-wrap items-center gap-4">
+        <section className="glass-card animate-fade-rise mb-6">
+          <h2 className="text-sm font-medium text-slate-800">Room controls</h2>
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
             <label className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
                 checked={room?.allowSelfIdentify !== false}
                 disabled={!active}
                 onChange={(e) => void handleToggleSelfIdentify(e.target.checked)}
+                className="rounded border-slate-300 text-accent focus:ring-[#008069]"
               />
               allowSelfIdentify
             </label>
@@ -301,7 +301,7 @@ export default function AdminRoomPage({
               type="button"
               disabled={!active}
               onClick={() => void handleRotateKey()}
-              className="rounded-md border border-border px-3 py-2 text-xs text-muted hover:text-foreground disabled:opacity-50"
+              className="btn-pill btn-pill-ghost text-xs disabled:opacity-50"
             >
               Regenerate access key
             </button>
@@ -309,14 +309,14 @@ export default function AdminRoomPage({
               type="button"
               disabled={!active}
               onClick={() => void handleKillRoom()}
-              className="rounded-md border border-danger/40 px-3 py-2 text-xs text-danger disabled:opacity-50"
+              className="btn-pill btn-pill-danger text-xs disabled:opacity-50"
             >
               Delete / Kill Chatroom
             </button>
           </div>
 
           {rotatedKey && (
-            <div className="mt-4 space-y-2 border border-accent/30 bg-bubble-out px-4 py-3 text-sm">
+            <div className="mt-4 space-y-2 rounded-2xl border border-[#D0F2E5] bg-[#E7F8F2]/80 px-4 py-3 text-sm backdrop-blur-sm">
               <p>
                 New key: <strong className="font-mono">{rotatedKey}</strong>
               </p>
@@ -324,14 +324,14 @@ export default function AdminRoomPage({
                 <button
                   type="button"
                   onClick={() => void copyInviteToClipboard(roomId, rotatedKey)}
-                  className="rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white"
+                  className="btn-pill btn-pill-primary text-xs"
                 >
                   Copy Link + Key
                 </button>
                 <button
                   type="button"
                   onClick={() => emailInvite(roomId, rotatedKey)}
-                  className="rounded-md border border-accent px-3 py-1.5 text-xs font-medium text-accent"
+                  className="btn-pill btn-pill-soft text-xs"
                 >
                   Email Invitation
                 </button>
@@ -351,15 +351,15 @@ export default function AdminRoomPage({
           )}
         </section>
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
-          <section className="border border-border bg-surface shadow-sm">
-            <h2 className="border-b border-border px-4 py-3 text-sm font-medium">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
+          <section className="glass-card animate-fade-rise !p-0 overflow-hidden">
+            <h2 className="border-b border-slate-200/60 px-4 py-3 text-sm font-medium text-slate-800">
               Participants ({participants.length})
             </h2>
             {participants.length === 0 ? (
               <p className="px-4 py-6 text-sm text-muted">No participants yet.</p>
             ) : (
-              <ul className="divide-y divide-border">
+              <ul className="divide-y divide-slate-200/60">
                 {participants.map((entry) => (
                   <li key={entry.uid}>
                     <button
@@ -369,10 +369,10 @@ export default function AdminRoomPage({
                         setSuccess(null);
                         setError(null);
                       }}
-                      className={`w-full px-4 py-3 text-left transition ${
+                      className={`w-full px-4 py-3 text-left transition-all ${
                         selectedUid === entry.uid
-                          ? "bg-bubble-out text-foreground"
-                          : "text-muted hover:bg-background hover:text-foreground"
+                          ? "bg-[#E7F8F2] text-foreground"
+                          : "text-muted hover:bg-white/70 hover:text-foreground"
                       }`}
                     >
                       <p className="text-sm font-medium">
@@ -388,7 +388,7 @@ export default function AdminRoomPage({
             )}
           </section>
 
-          <section className="border border-border bg-surface p-5 shadow-sm sm:p-6">
+          <section className="glass-card animate-fade-rise-delay">
             {!editor || !selectedUid ? (
               <p className="text-sm text-muted">
                 Select a participant to edit authorization (
@@ -399,7 +399,7 @@ export default function AdminRoomPage({
             ) : (
               <form onSubmit={handleSave} className="flex flex-col gap-6">
                 <div>
-                  <h2 className="text-lg font-medium">
+                  <h2 className="text-lg font-medium text-slate-800">
                     {editor.displayName.trim() || "Unnamed participant"}
                   </h2>
                   <p className="mt-1 font-mono text-xs text-muted">
@@ -419,7 +419,7 @@ export default function AdminRoomPage({
                         prev ? { ...prev, displayName: e.target.value } : prev
                       )
                     }
-                    className="rounded-md border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-accent"
+                    className="input-glass"
                   />
                 </label>
 
@@ -434,6 +434,7 @@ export default function AdminRoomPage({
                       onChange={(e) =>
                         toggleListValue("canReadFrom", "ALL", e.target.checked)
                       }
+                      className="rounded border-slate-300 text-accent focus:ring-[#008069]"
                     />
                     ALL
                   </label>
@@ -453,6 +454,7 @@ export default function AdminRoomPage({
                               e.target.checked
                             )
                           }
+                          className="rounded border-slate-300 text-accent focus:ring-[#008069]"
                         />
                         <span className="font-mono text-xs">{uid}</span>
                       </label>
@@ -470,6 +472,7 @@ export default function AdminRoomPage({
                       onChange={(e) =>
                         toggleListValue("canSendTo", "ALL", e.target.checked)
                       }
+                      className="rounded border-slate-300 text-accent focus:ring-[#008069]"
                     />
                     ALL
                   </label>
@@ -489,13 +492,14 @@ export default function AdminRoomPage({
                               e.target.checked
                             )
                           }
+                          className="rounded border-slate-300 text-accent focus:ring-[#008069]"
                         />
                         <span className="font-mono text-xs">{uid}</span>
                       </label>
                     ))}
                 </fieldset>
 
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {(
                     [
                       ["allowLinks", "Allow links"],
@@ -518,13 +522,14 @@ export default function AdminRoomPage({
                               : prev
                           )
                         }
+                        className="rounded border-slate-300 text-accent focus:ring-[#008069]"
                       />
                       {label}
                     </label>
                   ))}
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   {(
                     [
                       ["maxFileSizeMB", editor.maxFileSizeMB],
@@ -548,7 +553,7 @@ export default function AdminRoomPage({
                               : prev
                           )
                         }
-                        className="rounded-md border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-accent"
+                        className="input-glass"
                       />
                     </label>
                   ))}
@@ -571,7 +576,7 @@ export default function AdminRoomPage({
                           : prev
                       )
                     }
-                    className="rounded-md border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-accent"
+                    className="input-glass"
                     required
                   />
                 </label>
@@ -579,7 +584,7 @@ export default function AdminRoomPage({
                 <button
                   type="submit"
                   disabled={saving || !active}
-                  className="rounded-md bg-accent px-4 py-3 text-sm font-medium text-white transition hover:bg-accent-hover disabled:opacity-60"
+                  className="btn-pill btn-pill-primary py-3"
                 >
                   {saving ? "Saving…" : "Save permissions"}
                 </button>

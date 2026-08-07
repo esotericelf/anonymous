@@ -71,27 +71,29 @@ function HomePageContent() {
   }
 
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-background">
-      <header className="bg-header px-6 py-5 text-white">
-        <p className="font-display text-3xl tracking-tight sm:text-4xl">
-          Anonymous
-        </p>
-        <p className="mt-1 text-sm text-white/80">
-          Enter a private room, or open the admin portal.
-        </p>
+    <div className="app-shell">
+      <header className="glass-header px-6 py-5">
+        <div className="animate-fade-rise mx-auto w-full max-w-lg">
+          <p className="font-display text-3xl tracking-tight text-slate-800 sm:text-4xl">
+            Anonymous
+          </p>
+          <p className="mt-1 text-sm text-muted">
+            Enter a private room, or open the admin portal.
+          </p>
+        </div>
       </header>
 
       <main className="mx-auto flex w-full max-w-lg flex-1 flex-col px-6 py-10">
-        <div className="flex gap-1 border-b border-border">
+        <div className="animate-fade-rise flex gap-2 rounded-full border border-white/80 bg-white/60 p-1 shadow-sm backdrop-blur-md">
           <button
             type="button"
             onClick={() => {
               setTab("user");
               setError(null);
             }}
-            className={`px-4 py-2.5 text-sm transition-colors ${
+            className={`btn-pill flex-1 ${
               tab === "user"
-                ? "border-b-2 border-accent text-accent"
+                ? "btn-pill-primary"
                 : "text-muted hover:text-foreground"
             }`}
           >
@@ -103,9 +105,9 @@ function HomePageContent() {
               setTab("admin");
               setError(null);
             }}
-            className={`px-4 py-2.5 text-sm transition-colors ${
+            className={`btn-pill flex-1 ${
               tab === "admin"
-                ? "border-b-2 border-accent text-accent"
+                ? "btn-pill-primary"
                 : "text-muted hover:text-foreground"
             }`}
           >
@@ -113,7 +115,7 @@ function HomePageContent() {
           </button>
         </div>
 
-        <div className="mt-6 border border-border bg-surface p-6 shadow-sm sm:p-8">
+        <div className="glass-card animate-fade-rise-delay mt-6">
           {tab === "user" ? (
             <form onSubmit={handleUserJoin} className="flex flex-col gap-5">
               <label className="flex flex-col gap-2">
@@ -126,7 +128,7 @@ function HomePageContent() {
                   onChange={(e) => setRoomId(e.target.value)}
                   autoComplete="off"
                   required
-                  className="rounded-md border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-accent"
+                  className="input-glass"
                 />
               </label>
 
@@ -140,7 +142,7 @@ function HomePageContent() {
                   onChange={(e) => setRoomPassword(e.target.value)}
                   autoComplete="current-password"
                   required
-                  className="rounded-md border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-accent"
+                  className="input-glass"
                 />
               </label>
 
@@ -156,14 +158,14 @@ function HomePageContent() {
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   autoComplete="nickname"
-                  className="rounded-md border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-accent"
+                  className="input-glass"
                 />
               </label>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="mt-1 rounded-md bg-accent px-4 py-3 text-sm font-medium text-white transition hover:bg-accent-hover disabled:opacity-60"
+                className="btn-pill btn-pill-primary mt-1 py-3"
               >
                 {loading ? "Joining…" : "Join Room"}
               </button>
@@ -177,7 +179,7 @@ function HomePageContent() {
                 type="button"
                 onClick={handleAdminLogin}
                 disabled={loading}
-                className="rounded-md bg-accent px-4 py-3 text-sm font-medium text-white transition hover:bg-accent-hover disabled:opacity-60"
+                className="btn-pill btn-pill-primary py-3"
               >
                 {loading ? "Signing in…" : "Sign in with Google"}
               </button>
@@ -199,7 +201,7 @@ export default function HomePage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-full flex-1 items-center justify-center text-muted">
+        <div className="app-shell flex items-center justify-center text-muted">
           Loading…
         </div>
       }

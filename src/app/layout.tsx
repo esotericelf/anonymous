@@ -23,7 +23,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${manrope.variable} ${fraunces.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+      <body className="flex min-h-full flex-col bg-gradient-to-br from-[#F4F7F6] to-[#EAEFF2] font-sans">
+        {children}
+      </body>
     </html>
   );
 }
