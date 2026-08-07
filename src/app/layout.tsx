@@ -15,6 +15,9 @@ const fraunces = Fraunces({
 export const metadata: Metadata = {
   title: "Anonymous",
   description: "Private rooms for quiet conversations",
+  icons: {
+    icon: "/icon.svg",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -23,7 +26,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${manrope.variable} ${fraunces.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+      <body className="flex min-h-full flex-col font-sans text-foreground">
+        {children}
+      </body>
     </html>
   );
 }

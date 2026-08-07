@@ -4,6 +4,21 @@ import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Copy,
+  Hash,
+  KeyRound,
+  LoaderCircle,
+  LogOut,
+  Mail,
+  MessageCircle,
+  Plus,
+  RefreshCw,
+  Settings2,
+  ShieldCheck,
+  Trash2,
+  Type,
+} from "lucide-react";
+import {
   copyInviteToClipboard,
   emailInvite,
   generateRoomKey,
@@ -140,86 +155,104 @@ export default function AdminDashboardPage() {
 
   if (!authReady || !authorized) {
     return (
-      <div className="flex min-h-full flex-1 items-center justify-center bg-background text-muted">
+      <div className="app-shell flex items-center justify-center gap-2 text-muted">
+        <LoaderCircle className="size-4 animate-spin" />
         Checking admin access…
       </div>
     );
   }
 
   return (
-    <div className="min-h-full flex-1 bg-background">
-      <header className="bg-header px-6 py-5 text-white">
-        <div className="mx-auto flex w-full max-w-3xl flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="font-display text-3xl tracking-tight">Anonymous</p>
-            <p className="mt-1 text-sm text-white/80">Admin dashboard</p>
+    <div className="app-shell">
+      <header className="sticky top-0 z-40 border-b border-border bg-[rgba(255,255,255,0.86)] px-6 py-4 backdrop-blur-md">
+        <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="brand-mark !h-10 !w-10 !rounded-xl !shadow-none">
+              <ShieldCheck className="size-5" strokeWidth={1.75} />
+            </span>
+            <div>
+              <p className="font-display text-2xl tracking-tight text-ink">
+                Anonymous
+              </p>
+              <p className="text-sm text-muted">Admin dashboard</p>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="rounded-md border border-white/30 px-3 py-2 text-sm text-white/90 transition hover:bg-white/10"
-          >
+          <button type="button" onClick={handleLogout} className="btn btn-ghost">
+            <LogOut className="size-4" />
             Sign out
           </button>
         </div>
       </header>
 
       <div className="mx-auto w-full max-w-3xl px-6 py-10">
-        <section className="border border-border bg-surface p-6 shadow-sm sm:p-8">
-          <h2 className="text-lg font-medium">Create chatroom</h2>
+        <section className="panel animate-fade-rise p-6 sm:p-8">
+          <h2 className="flex items-center gap-2 text-lg font-medium">
+            <Plus className="size-4 text-accent" />
+            Create chatroom
+          </h2>
           <form
             onSubmit={handleCreateRoom}
             className="mt-6 grid gap-5 sm:grid-cols-2"
           >
             <label className="flex flex-col gap-2 sm:col-span-1">
-              <span className="text-xs font-medium uppercase tracking-[0.12em] text-muted">
+              <span className="text-xs font-medium tracking-[0.08em] text-muted uppercase">
                 Room ID
               </span>
-              <input
-                type="text"
-                value={roomId}
-                onChange={(e) => setRoomId(e.target.value)}
-                required
-                className="rounded-md border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-accent"
-              />
+              <span className="relative">
+                <Hash className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+                <input
+                  type="text"
+                  value={roomId}
+                  onChange={(e) => setRoomId(e.target.value)}
+                  required
+                  className="field"
+                />
+              </span>
             </label>
 
             <label className="flex flex-col gap-2 sm:col-span-1">
-              <span className="text-xs font-medium uppercase tracking-[0.12em] text-muted">
-                Room Title
+              <span className="text-xs font-medium tracking-[0.08em] text-muted uppercase">
+                Room title
               </span>
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                required
-                className="rounded-md border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-accent"
-              />
+              <span className="relative">
+                <Type className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+                <input
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  required
+                  className="field"
+                />
+              </span>
             </label>
 
             <label className="flex flex-col gap-2 sm:col-span-2">
-              <span className="text-xs font-medium uppercase tracking-[0.12em] text-muted">
-                Access Key (auto-generated)
+              <span className="text-xs font-medium tracking-[0.08em] text-muted uppercase">
+                Access key
               </span>
               <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  className="flex-1 rounded-md border border-border bg-background px-3 py-2.5 font-mono text-sm outline-none focus:border-accent"
-                />
+                <span className="relative flex-1">
+                  <KeyRound className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+                  <input
+                    type="text"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    className="field font-mono"
+                  />
+                </span>
                 <button
                   type="button"
                   onClick={() => setPassword(generateRoomKey())}
-                  className="rounded-md border border-border px-3 py-2 text-sm text-muted hover:text-foreground"
+                  className="btn btn-ghost shrink-0"
                 >
+                  <RefreshCw className="size-4" />
                   Regenerate
                 </button>
               </div>
             </label>
 
-            <label className="flex items-center gap-2 sm:col-span-2 text-sm">
+            <label className="flex items-center gap-2 text-sm sm:col-span-2">
               <input
                 type="checkbox"
                 checked={allowSelfIdentify}
@@ -231,14 +264,19 @@ export default function AdminDashboardPage() {
             <button
               type="submit"
               disabled={loading}
-              className="sm:col-span-2 rounded-md bg-accent px-4 py-3 text-sm font-medium text-white transition hover:bg-accent-hover disabled:opacity-60"
+              className="btn btn-primary sm:col-span-2 py-3"
             >
-              {loading ? "Creating…" : "Create Room"}
+              {loading ? (
+                <LoaderCircle className="size-4 animate-spin" />
+              ) : (
+                <Plus className="size-4" />
+              )}
+              {loading ? "Creating…" : "Create room"}
             </button>
           </form>
 
           {createdInvite && (
-            <div className="mt-5 space-y-3 border border-accent/30 bg-[#e7f8f2] px-4 py-3 text-sm">
+            <div className="mt-5 space-y-3 rounded-xl border border-accent/20 bg-accent-soft px-4 py-3 text-sm">
               <p role="status">
                 Share Room ID <strong>{createdInvite.roomId}</strong> and key{" "}
                 <strong className="font-mono">{createdInvite.key}</strong>
@@ -252,18 +290,20 @@ export default function AdminDashboardPage() {
                       createdInvite.key
                     )
                   }
-                  className="rounded-md bg-accent px-3 py-2 text-xs font-medium text-white"
+                  className="btn btn-primary !px-3 !py-2 text-xs"
                 >
-                  Copy Link + Key
+                  <Copy className="size-3.5" />
+                  Copy link + key
                 </button>
                 <button
                   type="button"
                   onClick={() =>
                     emailInvite(createdInvite.roomId, createdInvite.key)
                   }
-                  className="rounded-md border border-accent px-3 py-2 text-xs font-medium text-accent"
+                  className="btn btn-soft !px-3 !py-2 text-xs"
                 >
-                  Email Invitation
+                  <Mail className="size-3.5" />
+                  Email invitation
                 </button>
               </div>
             </div>
@@ -281,16 +321,19 @@ export default function AdminDashboardPage() {
           )}
         </section>
 
-        <section className="mt-10">
-          <h2 className="text-lg font-medium">Existing rooms</h2>
+        <section className="animate-fade-rise-delay mt-10">
+          <h2 className="flex items-center gap-2 text-lg font-medium">
+            <MessageCircle className="size-4 text-accent" />
+            Existing rooms
+          </h2>
           {rooms.length === 0 ? (
             <p className="mt-4 text-sm text-muted">No rooms yet.</p>
           ) : (
-            <ul className="mt-4 divide-y divide-border border border-border bg-surface">
+            <ul className="panel mt-4 divide-y divide-border overflow-hidden">
               {rooms.map((room) => (
                 <li
                   key={room.id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
                 >
                   <div>
                     <p className="text-sm font-medium">{room.title}</p>
@@ -306,22 +349,25 @@ export default function AdminDashboardPage() {
                       <>
                         <Link
                           href={`/chat/${encodeURIComponent(room.id)}`}
-                          className="rounded-md border border-border px-3 py-1.5 text-xs text-muted transition hover:border-accent hover:text-accent"
+                          className="btn btn-ghost !px-3 !py-1.5 text-xs"
                         >
+                          <MessageCircle className="size-3.5" />
                           Open chat
                         </Link>
                         <Link
                           href={`/admin/room/${encodeURIComponent(room.id)}`}
-                          className="rounded-md bg-accent/10 px-3 py-1.5 text-xs text-accent"
+                          className="btn btn-soft !px-3 !py-1.5 text-xs"
                         >
+                          <Settings2 className="size-3.5" />
                           Manage
                         </Link>
                         <button
                           type="button"
                           onClick={() => void handleKillRoom(room.id)}
-                          className="rounded-md border border-danger/40 px-3 py-1.5 text-xs text-danger"
+                          className="btn btn-danger !px-3 !py-1.5 text-xs"
                         >
-                          Delete / Kill
+                          <Trash2 className="size-3.5" />
+                          Kill
                         </button>
                       </>
                     )}

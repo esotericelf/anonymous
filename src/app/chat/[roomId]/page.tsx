@@ -13,12 +13,16 @@ import { useRouter } from "next/navigation";
 import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
 import {
+  ArrowLeft,
   FileIcon,
   ImageIcon,
   LinkIcon,
+  LoaderCircle,
+  MessageCircle,
   Printer,
   Search,
   Send,
+  Settings2,
   Star,
   UserRound,
   Video,
@@ -384,7 +388,8 @@ export default function ChatRoomPage({
 
   if (bootingOut) {
     return (
-      <div className="flex min-h-full flex-1 items-center justify-center text-muted">
+      <div className="app-shell flex items-center justify-center gap-2 text-muted">
+        <LoaderCircle className="size-4 animate-spin" />
         Room terminated. Returning to join screen…
       </div>
     );
@@ -392,7 +397,8 @@ export default function ChatRoomPage({
 
   if (!authReady || (!user && !loadError)) {
     return (
-      <div className="flex min-h-full flex-1 items-center justify-center text-muted">
+      <div className="app-shell flex items-center justify-center gap-2 text-muted">
+        <LoaderCircle className="size-4 animate-spin" />
         Loading chat…
       </div>
     );
@@ -400,13 +406,14 @@ export default function ChatRoomPage({
 
   if (loadError) {
     return (
-      <div className="flex min-h-full flex-1 flex-col items-center justify-center gap-4 px-6">
+      <div className="app-shell flex flex-col items-center justify-center gap-4 px-6">
         <p className="text-danger">{loadError}</p>
         <button
           type="button"
           onClick={() => router.push("/")}
-          className="rounded-md border border-border px-4 py-2 text-sm text-muted hover:text-foreground"
+          className="btn btn-ghost"
         >
+          <ArrowLeft className="size-4" />
           Back home
         </button>
       </div>
@@ -414,361 +421,374 @@ export default function ChatRoomPage({
   }
 
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-background">
-      <header className="no-print flex flex-wrap items-center justify-between gap-3 bg-header px-4 py-3 text-white sm:px-6">
-        <div>
-          <p className="font-display text-2xl tracking-tight">Anonymous</p>
-          <p className="text-xs text-white/80">
-            {room?.title ?? roomId} ·{" "}
-            <span className="font-mono">{roomId}</span>
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {(allowSelfIdentify || admin) && (
+    <div className="app-shell">
+      <header className="no-print sticky top-0 z-40 border-b border-border bg-[rgba(255,255,255,0.86)] px-4 py-3 backdrop-blur-md sm:px-6">
+        <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="brand-mark !h-10 !w-10 !rounded-xl !shadow-none">
+              <MessageCircle className="size-5" strokeWidth={1.75} />
+            </span>
+            <div>
+              <p className="font-display text-2xl tracking-tight text-ink">
+                Anonymous
+              </p>
+              <p className="text-xs text-muted">
+                {room?.title ?? roomId} ·{" "}
+                <span className="font-mono">{roomId}</span>
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {(allowSelfIdentify || admin) && (
+              <button
+                type="button"
+                onClick={() => setShowIdentity(true)}
+                className="btn btn-ghost !px-3 !py-2 text-xs"
+              >
+                <UserRound className="size-3.5" />
+                Identity
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => setShowIdentity(true)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-white/30 px-3 py-2 text-xs text-white/90 hover:bg-white/10"
+              onClick={handleExportPdf}
+              disabled={exporting}
+              className="btn btn-ghost !px-3 !py-2 text-xs"
             >
-              <UserRound className="size-3.5" />
-              Identity
+              <Download className="size-3.5" />
+              {exporting ? "Exporting…" : "Export PDF"}
             </button>
-          )}
-          <button
-            type="button"
-            onClick={handleExportPdf}
-            disabled={exporting}
-            className="inline-flex items-center gap-1.5 rounded-md border border-white/30 px-3 py-2 text-xs text-white/90 hover:bg-white/10 disabled:opacity-60"
-          >
-            <Download className="size-3.5" />
-            {exporting ? "Exporting…" : "Export PDF"}
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-white/30 px-3 py-2 text-xs text-white/90 hover:bg-white/10"
-          >
-            <Printer className="size-3.5" />
-            Print
-          </button>
-          {admin && (
             <button
               type="button"
-              onClick={() => router.push(`/admin/room/${roomId}`)}
-              className="rounded-md bg-white/15 px-3 py-2 text-xs text-white"
+              onClick={() => window.print()}
+              className="btn btn-ghost !px-3 !py-2 text-xs"
             >
-              Manage room
+              <Printer className="size-3.5" />
+              Print
             </button>
-          )}
+            {admin && (
+              <button
+                type="button"
+                onClick={() => router.push(`/admin/room/${roomId}`)}
+                className="btn btn-soft !px-3 !py-2 text-xs"
+              >
+                <Settings2 className="size-3.5" />
+                Manage
+              </button>
+            )}
+          </div>
         </div>
       </header>
 
       {admin && (
-        <div className="no-print flex flex-wrap items-center gap-3 border-b border-border bg-surface px-4 py-3 sm:px-6">
-          <label className="relative min-w-[12rem] flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search text or sender ID"
-              className="w-full rounded-md border border-border bg-background py-2 pr-3 pl-9 text-sm outline-none focus:border-accent"
-            />
-          </label>
-          <button
-            type="button"
-            onClick={() => setShowFavoritesOnly((prev) => !prev)}
-            className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-2 text-xs transition ${
-              showFavoritesOnly
-                ? "border-accent bg-bubble-out text-accent"
-                : "border-border text-muted hover:text-foreground"
-            }`}
-          >
-            <Star className="size-3.5" />
-            {showFavoritesOnly ? "Showing bookmarks" : "Bookmarks"}
-          </button>
+        <div className="no-print border-b border-border bg-[rgba(255,255,255,0.65)] px-4 py-3 backdrop-blur-sm sm:px-6">
+          <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-3">
+            <label className="relative min-w-[12rem] flex-1">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search text or sender ID"
+                className="field"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => setShowFavoritesOnly((prev) => !prev)}
+              className={`btn !px-3 !py-2 text-xs ${
+                showFavoritesOnly ? "btn-soft" : "btn-ghost"
+              }`}
+            >
+              <Star className="size-3.5" />
+              {showFavoritesOnly ? "Showing bookmarks" : "Bookmarks"}
+            </button>
+          </div>
         </div>
       )}
 
       <div
         id="chat-print-root"
         ref={threadRef}
-        className="flex-1 space-y-2 overflow-y-auto px-4 py-4 sm:px-6"
-        style={{
-          backgroundImage:
-            "linear-gradient(rgba(240,242,245,0.92), rgba(240,242,245,0.92)), url(\"data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23d1d7db' fill-opacity='0.35'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E\")",
-        }}
+        className="chat-thread flex-1 space-y-3 overflow-y-auto px-4 py-5 sm:px-6"
       >
-        {filteredMessages.length === 0 ? (
-          <p className="py-12 text-center text-sm text-muted">
-            No messages yet.
-          </p>
-        ) : (
-          filteredMessages.map((message) => {
-            const isOwn = message.senderId === user?.uid;
-            const isFavorite = !!message.isBookmarkedByAdmin;
-            const senderLabel =
-              participantNameByUid.get(message.senderId) ??
-              message.senderId.slice(0, 8);
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-3">
+          {filteredMessages.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 py-16 text-center text-muted">
+              <MessageCircle className="size-8 opacity-40" strokeWidth={1.5} />
+              <p className="text-sm">No messages yet. Say hello quietly.</p>
+            </div>
+          ) : (
+            filteredMessages.map((message) => {
+              const isOwn = message.senderId === user?.uid;
+              const isFavorite = !!message.isBookmarkedByAdmin;
+              const senderLabel =
+                participantNameByUid.get(message.senderId) ??
+                message.senderId.slice(0, 8);
 
-            return (
-              <article
-                key={message.id ?? `${message.senderId}-${message.text}`}
-                className={`max-w-[min(100%,36rem)] rounded-lg px-3.5 py-2.5 shadow-sm ${
-                  isOwn
-                    ? "ml-auto bg-bubble-out"
-                    : "mr-auto border border-border bg-bubble-in"
-                }`}
-              >
-                <div className="mb-1 flex items-center justify-between gap-3">
-                  <p className="text-[11px] text-muted">
-                    <span className="font-medium text-foreground">
-                      {senderLabel}
-                    </span>
-                    <span className="mx-1.5 opacity-40">·</span>
-                    {formatTimestamp(message.timestamp)}
-                  </p>
-                  {admin && message.id && (
-                    <button
-                      type="button"
-                      aria-label={isFavorite ? "Remove bookmark" : "Bookmark"}
-                      onClick={() =>
-                        handleToggleFavorite(message.id!, !isFavorite)
-                      }
-                      className={isFavorite ? "text-accent" : "text-muted"}
-                    >
-                      <Star
-                        className="size-4"
-                        fill={isFavorite ? "currentColor" : "none"}
-                      />
-                    </button>
-                  )}
-                </div>
-
-                {message.type === "text" && (
-                  <p className="whitespace-pre-wrap text-sm leading-relaxed">
-                    {message.text}
-                  </p>
-                )}
-                {message.type === "link" && (
-                  <a
-                    href={message.text}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="break-all text-sm text-accent underline"
-                  >
-                    {message.text}
-                  </a>
-                )}
-                {message.type === "image" && message.mediaUrl && (
-                  <img
-                    src={message.mediaUrl}
-                    alt={message.text || "Image"}
-                    className="max-h-80 max-w-full rounded object-contain"
-                  />
-                )}
-                {message.type === "video" && message.mediaUrl && (
-                  <video
-                    src={message.mediaUrl}
-                    controls
-                    className="max-h-80 max-w-full rounded"
-                  />
-                )}
-                {message.type === "file" && (
-                  <a
-                    href={message.mediaUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 text-sm text-accent underline"
-                  >
-                    <FileIcon className="size-4" />
-                    {message.text || "Download file"}
-                    {message.fileSizeMB != null && (
-                      <span className="text-muted no-underline">
-                        ({message.fileSizeMB} MB)
+              return (
+                <article
+                  key={message.id ?? `${message.senderId}-${message.text}`}
+                  className={`animate-fade-rise max-w-[min(100%,36rem)] px-3.5 py-2.5 ${
+                    isOwn ? "bubble-out ml-auto" : "bubble-in mr-auto"
+                  }`}
+                >
+                  <div className="mb-1 flex items-center justify-between gap-3">
+                    <p className="text-[11px] text-muted">
+                      <span className="font-medium text-foreground">
+                        {senderLabel}
                       </span>
+                      <span className="mx-1.5 opacity-40">·</span>
+                      {formatTimestamp(message.timestamp)}
+                    </p>
+                    {admin && message.id && (
+                      <button
+                        type="button"
+                        aria-label={
+                          isFavorite ? "Remove bookmark" : "Bookmark"
+                        }
+                        onClick={() =>
+                          handleToggleFavorite(message.id!, !isFavorite)
+                        }
+                        className={isFavorite ? "text-accent" : "text-muted"}
+                      >
+                        <Star
+                          className="size-4"
+                          fill={isFavorite ? "currentColor" : "none"}
+                        />
+                      </button>
                     )}
-                  </a>
-                )}
-              </article>
-            );
-          })
-        )}
+                  </div>
+
+                  {message.type === "text" && (
+                    <p className="whitespace-pre-wrap text-sm leading-relaxed">
+                      {message.text}
+                    </p>
+                  )}
+                  {message.type === "link" && (
+                    <a
+                      href={message.text}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 break-all text-sm text-accent underline"
+                    >
+                      <LinkIcon className="size-3.5 shrink-0" />
+                      {message.text}
+                    </a>
+                  )}
+                  {message.type === "image" && message.mediaUrl && (
+                    <img
+                      src={message.mediaUrl}
+                      alt={message.text || "Image"}
+                      className="max-h-80 max-w-full rounded-lg object-contain"
+                    />
+                  )}
+                  {message.type === "video" && message.mediaUrl && (
+                    <video
+                      src={message.mediaUrl}
+                      controls
+                      className="max-h-80 max-w-full rounded-lg"
+                    />
+                  )}
+                  {message.type === "file" && (
+                    <a
+                      href={message.mediaUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 text-sm text-accent underline"
+                    >
+                      <FileIcon className="size-4" />
+                      {message.text || "Download file"}
+                      {message.fileSizeMB != null && (
+                        <span className="text-muted no-underline">
+                          ({message.fileSizeMB} MB)
+                        </span>
+                      )}
+                    </a>
+                  )}
+                </article>
+              );
+            })
+          )}
+        </div>
       </div>
 
-      <footer className="no-print border-t border-border bg-surface px-4 py-3 sm:px-6">
-        {!canSendToAll && (
-          <label className="mb-3 flex flex-col gap-1.5">
-            <span className="text-xs font-medium uppercase tracking-[0.12em] text-muted">
-              Send to
-            </span>
-            <select
-              value={selectedRecipients[0] ?? ""}
-              onChange={(e) => setSelectedRecipients([e.target.value])}
-              className="rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent"
-            >
-              {restrictedRecipients.map((uid) => (
-                <option key={uid} value={uid}>
-                  {participantNameByUid.get(uid) ?? uid}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-
-        {canSendToAll && restrictedRecipients.length > 0 && (
-          <label className="mb-3 flex flex-col gap-1.5">
-            <span className="text-xs font-medium uppercase tracking-[0.12em] text-muted">
-              Send to
-            </span>
-            <select
-              value={selectedRecipients[0] ?? "ALL"}
-              onChange={(e) => setSelectedRecipients([e.target.value])}
-              className="rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent"
-            >
-              <option value="ALL">Everyone</option>
-              {restrictedRecipients.map((uid) => (
-                <option key={uid} value={uid}>
-                  {participantNameByUid.get(uid) ?? uid}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-
-        <form onSubmit={handleSendText} className="flex flex-col gap-3">
-          <div className="flex items-end gap-2">
-            <textarea
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              rows={2}
-              placeholder={linkMode ? "Paste a URL…" : "Write a message…"}
-              className="min-h-[2.75rem] flex-1 resize-y rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent"
-            />
-            <button
-              type="submit"
-              disabled={sending || !text.trim()}
-              className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-white transition hover:bg-accent-hover disabled:opacity-60"
-            >
-              <Send className="size-4" />
-              Send
-            </button>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {(permissions.allowLinks || admin) && (
-              <button
-                type="button"
-                onClick={() => setLinkMode((prev) => !prev)}
-                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs transition ${
-                  linkMode
-                    ? "border-accent bg-bubble-out text-accent"
-                    : "border-border text-muted hover:text-foreground"
-                }`}
+      <footer className="composer no-print sticky bottom-0 px-4 py-3 sm:px-6">
+        <div className="mx-auto w-full max-w-3xl">
+          {!canSendToAll && (
+            <label className="mb-3 flex flex-col gap-1.5">
+              <span className="text-xs font-medium tracking-[0.08em] text-muted uppercase">
+                Send to
+              </span>
+              <select
+                value={selectedRecipients[0] ?? ""}
+                onChange={(e) => setSelectedRecipients([e.target.value])}
+                className="field field-plain"
               >
-                <LinkIcon className="size-3.5" />
-                Link
-              </button>
-            )}
-            {(permissions.allowImages || admin) && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => imageInputRef.current?.click()}
-                  disabled={sending}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs text-muted hover:text-foreground disabled:opacity-60"
-                >
-                  <ImageIcon className="size-3.5" />
-                  Image
-                </button>
-                <input
-                  ref={imageInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    void handleMediaUpload(
-                      e.target.files?.[0],
-                      "images",
-                      "image"
-                    );
-                    e.target.value = "";
-                  }}
-                />
-              </>
-            )}
-            {(permissions.allowVideos || admin) && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => videoInputRef.current?.click()}
-                  disabled={sending}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs text-muted hover:text-foreground disabled:opacity-60"
-                >
-                  <Video className="size-3.5" />
-                  Video
-                </button>
-                <input
-                  ref={videoInputRef}
-                  type="file"
-                  accept="video/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    void handleMediaUpload(
-                      e.target.files?.[0],
-                      "videos",
-                      "video"
-                    );
-                    e.target.value = "";
-                  }}
-                />
-              </>
-            )}
-            {(permissions.allowFiles || admin) && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={sending}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs text-muted hover:text-foreground disabled:opacity-60"
-                >
-                  <FileIcon className="size-3.5" />
-                  File
-                </button>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  className="hidden"
-                  onChange={(e) => {
-                    void handleMediaUpload(
-                      e.target.files?.[0],
-                      "files",
-                      "file"
-                    );
-                    e.target.value = "";
-                  }}
-                />
-              </>
-            )}
-          </div>
-        </form>
+                {restrictedRecipients.map((uid) => (
+                  <option key={uid} value={uid}>
+                    {participantNameByUid.get(uid) ?? uid}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
 
-        {error && (
-          <p className="mt-3 text-sm text-danger" role="alert">
-            {error}
-          </p>
-        )}
+          {canSendToAll && restrictedRecipients.length > 0 && (
+            <label className="mb-3 flex flex-col gap-1.5">
+              <span className="text-xs font-medium tracking-[0.08em] text-muted uppercase">
+                Send to
+              </span>
+              <select
+                value={selectedRecipients[0] ?? "ALL"}
+                onChange={(e) => setSelectedRecipients([e.target.value])}
+                className="field field-plain"
+              >
+                <option value="ALL">Everyone</option>
+                {restrictedRecipients.map((uid) => (
+                  <option key={uid} value={uid}>
+                    {participantNameByUid.get(uid) ?? uid}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          <form onSubmit={handleSendText} className="flex flex-col gap-3">
+            <div className="flex items-end gap-2">
+              <textarea
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                rows={2}
+                placeholder={linkMode ? "Paste a URL…" : "Write a message…"}
+                className="field field-plain min-h-[2.75rem] flex-1 resize-y"
+              />
+              <button
+                type="submit"
+                disabled={sending || !text.trim()}
+                className="btn btn-primary"
+              >
+                <Send className="size-4" />
+                Send
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {(permissions.allowLinks || admin) && (
+                <button
+                  type="button"
+                  onClick={() => setLinkMode((prev) => !prev)}
+                  className={`btn !px-3 !py-1.5 text-xs ${
+                    linkMode ? "btn-soft" : "btn-ghost"
+                  }`}
+                >
+                  <LinkIcon className="size-3.5" />
+                  Link
+                </button>
+              )}
+              {(permissions.allowImages || admin) && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => imageInputRef.current?.click()}
+                    disabled={sending}
+                    className="btn btn-ghost !px-3 !py-1.5 text-xs"
+                  >
+                    <ImageIcon className="size-3.5" />
+                    Image
+                  </button>
+                  <input
+                    ref={imageInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      void handleMediaUpload(
+                        e.target.files?.[0],
+                        "images",
+                        "image"
+                      );
+                      e.target.value = "";
+                    }}
+                  />
+                </>
+              )}
+              {(permissions.allowVideos || admin) && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => videoInputRef.current?.click()}
+                    disabled={sending}
+                    className="btn btn-ghost !px-3 !py-1.5 text-xs"
+                  >
+                    <Video className="size-3.5" />
+                    Video
+                  </button>
+                  <input
+                    ref={videoInputRef}
+                    type="file"
+                    accept="video/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      void handleMediaUpload(
+                        e.target.files?.[0],
+                        "videos",
+                        "video"
+                      );
+                      e.target.value = "";
+                    }}
+                  />
+                </>
+              )}
+              {(permissions.allowFiles || admin) && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={sending}
+                    className="btn btn-ghost !px-3 !py-1.5 text-xs"
+                  >
+                    <FileIcon className="size-3.5" />
+                    File
+                  </button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    className="hidden"
+                    onChange={(e) => {
+                      void handleMediaUpload(
+                        e.target.files?.[0],
+                        "files",
+                        "file"
+                      );
+                      e.target.value = "";
+                    }}
+                  />
+                </>
+              )}
+            </div>
+          </form>
+
+          {error && (
+            <p className="mt-3 text-sm text-danger" role="alert">
+              {error}
+            </p>
+          )}
+        </div>
       </footer>
 
       {showIdentity && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(20,33,43,0.35)] px-4 backdrop-blur-[2px]">
           <form
             onSubmit={handleSaveIdentity}
-            className="w-full max-w-md rounded-lg border border-border bg-surface p-6 shadow-lg"
+            className="panel w-full max-w-md p-6"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="text-lg font-medium">Display name</h2>
+                <h2 className="flex items-center gap-2 text-lg font-medium">
+                  <UserRound className="size-4 text-accent" />
+                  Display name
+                </h2>
                 <p className="mt-1 text-sm text-muted">
                   Optional identity shown next to your messages.
                 </p>
@@ -786,21 +806,18 @@ export default function ChatRoomPage({
               type="text"
               value={identityDraft}
               onChange={(e) => setIdentityDraft(e.target.value)}
-              className="mt-5 w-full rounded-md border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-accent"
+              className="field field-plain mt-5"
               placeholder="Anonymous"
             />
             <div className="mt-5 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setShowIdentity(false)}
-                className="rounded-md border border-border px-3 py-2 text-sm text-muted"
+                className="btn btn-ghost"
               >
                 Cancel
               </button>
-              <button
-                type="submit"
-                className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white"
-              >
+              <button type="submit" className="btn btn-primary">
                 Save
               </button>
             </div>
