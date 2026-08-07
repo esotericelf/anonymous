@@ -142,24 +142,26 @@ export default function AdminDashboardPage() {
 
   if (!authReady || !authorized) {
     return (
-      <div className="flex min-h-full flex-1 items-center justify-center bg-background text-muted">
+      <div className="app-shell flex items-center justify-center text-muted">
         Checking admin access…
       </div>
     );
   }
 
   return (
-    <div className="min-h-full flex-1 bg-background">
-      <header className="bg-header px-6 py-5 text-white">
-        <div className="mx-auto flex w-full max-w-3xl flex-wrap items-end justify-between gap-4">
+    <div className="app-shell">
+      <header className="glass-header px-6 py-5">
+        <div className="animate-fade-rise mx-auto flex w-full max-w-3xl flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="font-display text-3xl tracking-tight">Anonymous</p>
-            <p className="mt-1 text-sm text-white/80">Admin dashboard</p>
+            <p className="font-display text-3xl tracking-tight text-slate-800">
+              Anonymous
+            </p>
+            <p className="mt-1 text-sm text-muted">Admin dashboard</p>
           </div>
           <button
             type="button"
             onClick={handleLogout}
-            className="rounded-md border border-white/30 px-3 py-2 text-sm text-white/90 transition hover:bg-white/10"
+            className="btn-pill btn-pill-ghost"
           >
             Sign out
           </button>
@@ -167,13 +169,13 @@ export default function AdminDashboardPage() {
       </header>
 
       <div className="mx-auto w-full max-w-3xl px-6 py-10">
-        <section className="border border-border bg-surface p-6 shadow-sm sm:p-8">
-          <h2 className="text-lg font-medium">Create chatroom</h2>
+        <section className="glass-card animate-fade-rise">
+          <h2 className="text-lg font-medium text-slate-800">Create chatroom</h2>
           <form
             onSubmit={handleCreateRoom}
-            className="mt-6 grid gap-5 sm:grid-cols-2"
+            className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2"
           >
-            <label className="flex flex-col gap-2 sm:col-span-1">
+            <label className="flex flex-col gap-2">
               <span className="text-xs font-medium uppercase tracking-[0.12em] text-muted">
                 Room ID
               </span>
@@ -182,11 +184,11 @@ export default function AdminDashboardPage() {
                 value={roomId}
                 onChange={(e) => setRoomId(e.target.value)}
                 required
-                className="rounded-md border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-accent"
+                className="input-glass"
               />
             </label>
 
-            <label className="flex flex-col gap-2 sm:col-span-1">
+            <label className="flex flex-col gap-2">
               <span className="text-xs font-medium uppercase tracking-[0.12em] text-muted">
                 Room Title
               </span>
@@ -195,7 +197,7 @@ export default function AdminDashboardPage() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
-                className="rounded-md border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-accent"
+                className="input-glass"
               />
             </label>
 
@@ -203,29 +205,30 @@ export default function AdminDashboardPage() {
               <span className="text-xs font-medium uppercase tracking-[0.12em] text-muted">
                 Access Key (auto-generated)
               </span>
-              <div className="flex gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row">
                 <input
                   type="text"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="flex-1 rounded-md border border-border bg-background px-3 py-2.5 font-mono text-sm outline-none focus:border-accent"
+                  className="input-glass flex-1 font-mono"
                 />
                 <button
                   type="button"
                   onClick={() => setPassword(generateRoomKey())}
-                  className="rounded-md border border-border px-3 py-2 text-sm text-muted hover:text-foreground"
+                  className="btn-pill btn-pill-ghost shrink-0"
                 >
                   Regenerate
                 </button>
               </div>
             </label>
 
-            <label className="flex items-center gap-2 sm:col-span-2 text-sm">
+            <label className="flex items-center gap-2 text-sm sm:col-span-2">
               <input
                 type="checkbox"
                 checked={allowSelfIdentify}
                 onChange={(e) => setAllowSelfIdentify(e.target.checked)}
+                className="rounded border-slate-300 text-accent focus:ring-[#008069]"
               />
               Allow self-identify (display names)
             </label>
@@ -233,14 +236,14 @@ export default function AdminDashboardPage() {
             <button
               type="submit"
               disabled={loading}
-              className="sm:col-span-2 rounded-md bg-accent px-4 py-3 text-sm font-medium text-white transition hover:bg-accent-hover disabled:opacity-60"
+              className="btn-pill btn-pill-primary py-3 sm:col-span-2"
             >
               {loading ? "Creating…" : "Create Room"}
             </button>
           </form>
 
           {createdInvite && (
-            <div className="mt-5 space-y-3 border border-accent/30 bg-[#e7f8f2] px-4 py-3 text-sm">
+            <div className="mt-5 space-y-3 rounded-2xl border border-[#D0F2E5] bg-[#E7F8F2]/80 px-4 py-3 text-sm backdrop-blur-sm">
               <p role="status">
                 Share Room ID <strong>{createdInvite.roomId}</strong> and key{" "}
                 <strong className="font-mono">{createdInvite.key}</strong>
@@ -254,7 +257,7 @@ export default function AdminDashboardPage() {
                       createdInvite.key
                     )
                   }
-                  className="rounded-md bg-accent px-3 py-2 text-xs font-medium text-white"
+                  className="btn-pill btn-pill-primary text-xs"
                 >
                   Copy Link + Key
                 </button>
@@ -263,7 +266,7 @@ export default function AdminDashboardPage() {
                   onClick={() =>
                     emailInvite(createdInvite.roomId, createdInvite.key)
                   }
-                  className="rounded-md border border-accent px-3 py-2 text-xs font-medium text-accent"
+                  className="btn-pill btn-pill-soft text-xs"
                 >
                   Email Invitation
                 </button>
@@ -283,19 +286,21 @@ export default function AdminDashboardPage() {
           )}
         </section>
 
-        <section className="mt-10">
-          <h2 className="text-lg font-medium">Existing rooms</h2>
+        <section className="animate-fade-rise-delay mt-10">
+          <h2 className="text-lg font-medium text-slate-800">Existing rooms</h2>
           {rooms.length === 0 ? (
             <p className="mt-4 text-sm text-muted">No rooms yet.</p>
           ) : (
-            <ul className="mt-4 divide-y divide-border border border-border bg-surface">
+            <ul className="glass-card mt-4 divide-y divide-slate-200/60 !p-0 overflow-hidden">
               {rooms.map((room) => (
                 <li
                   key={room.id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                  className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
                 >
                   <div>
-                    <p className="text-sm font-medium">{room.title}</p>
+                    <p className="text-sm font-medium text-slate-800">
+                      {room.title}
+                    </p>
                     <p className="mt-0.5 font-mono text-xs text-muted">
                       {room.id}
                       {room.status === "terminated" && (
@@ -308,20 +313,20 @@ export default function AdminDashboardPage() {
                       <>
                         <Link
                           href={`/chat/${encodeURIComponent(room.id)}`}
-                          className="rounded-md border border-border px-3 py-1.5 text-xs text-muted transition hover:border-accent hover:text-accent"
+                          className="btn-pill btn-pill-ghost text-xs"
                         >
                           Open chat
                         </Link>
                         <Link
                           href={`/admin/room/${encodeURIComponent(room.id)}`}
-                          className="rounded-md bg-accent/10 px-3 py-1.5 text-xs text-accent"
+                          className="btn-pill btn-pill-soft text-xs"
                         >
                           Manage
                         </Link>
                         <button
                           type="button"
                           onClick={() => void handleKillRoom(room.id)}
-                          className="rounded-md border border-danger/40 px-3 py-1.5 text-xs text-danger"
+                          className="btn-pill btn-pill-danger text-xs"
                         >
                           Delete / Kill
                         </button>

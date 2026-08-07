@@ -1,23 +1,27 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f0f2f5;
-  --foreground: #111b21;
-  --muted: #667781;
-  --surface: #ffffff;
-  --surface-strong: #ffffff;
-  --border: #e9edef;
+  --background: #f4f7f6;
+  --background-end: #eaeff2;
+  --foreground: #1e293b;
+  --muted: #64748b;
+  --surface: rgba(255, 255, 255, 0.7);
+  --surface-strong: rgba(255, 255, 255, 0.9);
+  --border: rgba(226, 232, 240, 0.8);
   --accent: #008069;
   --accent-hover: #017561;
+  --accent-soft: #e7f8f2;
+  --accent-border: #d0f2e5;
   --danger: #ea0038;
   --bubble-out: #e7f8f2;
   --bubble-in: #ffffff;
-  --header: #008069;
+  --header: rgba(255, 255, 255, 0.8);
   --glow: rgba(0, 128, 105, 0.12);
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-background-end: var(--background-end);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-surface: var(--surface);
@@ -25,6 +29,8 @@
   --color-border: var(--border);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-border: var(--accent-border);
   --color-danger: var(--danger);
   --color-bubble-out: var(--bubble-out);
   --color-bubble-in: var(--bubble-in);
@@ -34,13 +40,183 @@
 }
 
 body {
-  background: var(--background);
+  background: linear-gradient(to bottom right, var(--background), var(--background-end));
+  background-attachment: fixed;
   color: var(--foreground);
   font-family: var(--font-manrope), sans-serif;
 }
 
 .font-display {
   font-family: var(--font-fraunces), serif;
+}
+
+/* Shell */
+.app-shell {
+  min-height: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(to bottom right, #f4f7f6, #eaeff2);
+}
+
+/* Floating glass header */
+.glass-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgb(255 255 255 / 0.8);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgb(226 232 240 / 0.6);
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+
+/* Glass cards (admin / forms) */
+.glass-card {
+  background: rgb(255 255 255 / 0.7);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-radius: 1rem;
+  border: 1px solid rgb(255 255 255 / 0.8);
+  box-shadow:
+    0 10px 15px -3px rgb(148 163 184 / 0.5),
+    0 4px 6px -4px rgb(148 163 184 / 0.5);
+  padding: 1.5rem;
+}
+
+/* Pill buttons */
+.btn-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border-radius: 9999px;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: all 150ms ease;
+  transform: translateZ(0);
+}
+
+.btn-pill:active {
+  transform: scale(0.95);
+}
+
+.btn-pill-primary {
+  background: var(--accent);
+  color: white;
+}
+
+.btn-pill-primary:hover {
+  background: var(--accent-hover);
+}
+
+.btn-pill-primary:disabled {
+  opacity: 0.6;
+}
+
+.btn-pill-ghost {
+  border: 1px solid rgb(226 232 240 / 0.9);
+  background: rgb(255 255 255 / 0.7);
+  color: var(--muted);
+}
+
+.btn-pill-ghost:hover {
+  color: var(--foreground);
+  border-color: var(--accent);
+  background: rgb(255 255 255 / 0.95);
+}
+
+.btn-pill-danger {
+  border: 1px solid rgb(234 0 56 / 0.35);
+  background: rgb(255 255 255 / 0.7);
+  color: var(--danger);
+}
+
+.btn-pill-danger:hover {
+  background: rgb(254 242 242);
+}
+
+.btn-pill-soft {
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Inputs */
+.input-glass {
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1px solid rgb(226 232 240);
+  background: rgb(255 255 255 / 0.9);
+  padding: 0.625rem 0.75rem;
+  font-size: 0.875rem;
+  outline: none;
+  transition:
+    box-shadow 150ms ease,
+    border-color 150ms ease;
+}
+
+.input-glass:focus {
+  border-color: transparent;
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+/* Chat message thread backdrop */
+.chat-backdrop {
+  background-color: #f1f5f9;
+  background-image:
+    linear-gradient(rgb(241 245 249 / 0.88), rgb(241 245 249 / 0.92)),
+    url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%2394a3b8' fill-opacity='0.18'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+
+.bubble-out {
+  background: #e7f8f2;
+  color: #1e293b;
+  border-radius: 1rem;
+  border-top-right-radius: 0;
+  border: 1px solid #d0f2e5;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+
+.bubble-in {
+  background: #ffffff;
+  color: #1e293b;
+  border-radius: 1rem;
+  border-top-left-radius: 0;
+  border: 1px solid #f1f5f9;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+
+/* Sticky mobile composer */
+.composer-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
+  background: rgb(255 255 255 / 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid rgb(226 232 240 / 0.6);
+}
+
+/* Soft enter motion */
+@keyframes fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-rise {
+  animation: fade-rise 320ms ease-out both;
+}
+
+.animate-fade-rise-delay {
+  animation: fade-rise 420ms 80ms ease-out both;
 }
 
 @media print {

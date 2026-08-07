@@ -316,7 +316,7 @@ export default function ChatRoomPage({
 
     try {
       const canvas = await html2canvas(threadRef.current, {
-        backgroundColor: "#F0F2F5",
+        backgroundColor: "#F4F7F6",
         scale: 2,
         useCORS: true,
       });
@@ -384,7 +384,7 @@ export default function ChatRoomPage({
 
   if (bootingOut) {
     return (
-      <div className="flex min-h-full flex-1 items-center justify-center text-muted">
+      <div className="app-shell flex items-center justify-center text-muted">
         Room terminated. Returning to join screen…
       </div>
     );
@@ -392,7 +392,7 @@ export default function ChatRoomPage({
 
   if (!authReady || (!user && !loadError)) {
     return (
-      <div className="flex min-h-full flex-1 items-center justify-center text-muted">
+      <div className="app-shell flex items-center justify-center text-muted">
         Loading chat…
       </div>
     );
@@ -400,12 +400,12 @@ export default function ChatRoomPage({
 
   if (loadError) {
     return (
-      <div className="flex min-h-full flex-1 flex-col items-center justify-center gap-4 px-6">
+      <div className="app-shell flex flex-col items-center justify-center gap-4 px-6">
         <p className="text-danger">{loadError}</p>
         <button
           type="button"
           onClick={() => router.push("/")}
-          className="rounded-md border border-border px-4 py-2 text-sm text-muted hover:text-foreground"
+          className="btn-pill btn-pill-ghost"
         >
           Back home
         </button>
@@ -414,11 +414,13 @@ export default function ChatRoomPage({
   }
 
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-background">
-      <header className="no-print flex flex-wrap items-center justify-between gap-3 bg-header px-4 py-3 text-white sm:px-6">
-        <div>
-          <p className="font-display text-2xl tracking-tight">Anonymous</p>
-          <p className="text-xs text-white/80">
+    <div className="app-shell min-h-dvh">
+      <header className="glass-header no-print flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="animate-fade-rise">
+          <p className="font-display text-2xl tracking-tight text-slate-800">
+            Anonymous
+          </p>
+          <p className="text-xs text-muted">
             {room?.title ?? roomId} ·{" "}
             <span className="font-mono">{roomId}</span>
           </p>
@@ -428,7 +430,7 @@ export default function ChatRoomPage({
             <button
               type="button"
               onClick={() => setShowIdentity(true)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-white/30 px-3 py-2 text-xs text-white/90 hover:bg-white/10"
+              className="btn-pill btn-pill-ghost text-xs"
             >
               <UserRound className="size-3.5" />
               Identity
@@ -438,7 +440,7 @@ export default function ChatRoomPage({
             type="button"
             onClick={handleExportPdf}
             disabled={exporting}
-            className="inline-flex items-center gap-1.5 rounded-md border border-white/30 px-3 py-2 text-xs text-white/90 hover:bg-white/10 disabled:opacity-60"
+            className="btn-pill btn-pill-ghost text-xs disabled:opacity-60"
           >
             <Download className="size-3.5" />
             {exporting ? "Exporting…" : "Export PDF"}
@@ -446,7 +448,7 @@ export default function ChatRoomPage({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-white/30 px-3 py-2 text-xs text-white/90 hover:bg-white/10"
+            className="btn-pill btn-pill-ghost text-xs"
           >
             <Printer className="size-3.5" />
             Print
@@ -455,7 +457,7 @@ export default function ChatRoomPage({
             <button
               type="button"
               onClick={() => router.push(`/admin/room/${roomId}`)}
-              className="rounded-md bg-white/15 px-3 py-2 text-xs text-white"
+              className="btn-pill btn-pill-soft text-xs"
             >
               Manage room
             </button>
@@ -464,24 +466,22 @@ export default function ChatRoomPage({
       </header>
 
       {admin && (
-        <div className="no-print flex flex-wrap items-center gap-3 border-b border-border bg-surface px-4 py-3 sm:px-6">
-          <label className="relative min-w-[12rem] flex-1">
+        <div className="no-print flex flex-col gap-3 border-b border-slate-200/60 bg-white/70 px-4 py-3 backdrop-blur-md sm:flex-row sm:flex-wrap sm:items-center sm:px-6">
+          <label className="relative min-w-0 flex-1 sm:min-w-[12rem]">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search text or sender ID"
-              className="w-full rounded-md border border-border bg-background py-2 pr-3 pl-9 text-sm outline-none focus:border-accent"
+              className="input-glass w-full py-2 pr-3 pl-9"
             />
           </label>
           <button
             type="button"
             onClick={() => setShowFavoritesOnly((prev) => !prev)}
-            className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-2 text-xs transition ${
-              showFavoritesOnly
-                ? "border-accent bg-bubble-out text-accent"
-                : "border-border text-muted hover:text-foreground"
+            className={`btn-pill text-xs ${
+              showFavoritesOnly ? "btn-pill-soft" : "btn-pill-ghost"
             }`}
           >
             <Star className="size-3.5" />
@@ -493,18 +493,14 @@ export default function ChatRoomPage({
       <div
         id="chat-print-root"
         ref={threadRef}
-        className="flex-1 space-y-2 overflow-y-auto px-4 py-4 sm:px-6"
-        style={{
-          backgroundImage:
-            "linear-gradient(rgba(240,242,245,0.92), rgba(240,242,245,0.92)), url(\"data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23d1d7db' fill-opacity='0.35'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E\")",
-        }}
+        className="chat-backdrop flex-1 space-y-2 overflow-y-auto px-4 py-4 sm:px-6"
       >
         {filteredMessages.length === 0 ? (
           <p className="py-12 text-center text-sm text-muted">
             No messages yet.
           </p>
         ) : (
-          filteredMessages.map((message) => {
+          filteredMessages.map((message, index) => {
             const isOwn = message.senderId === user?.uid;
             const isFavorite = !!message.isBookmarkedByAdmin;
             const senderLabel =
@@ -514,11 +510,13 @@ export default function ChatRoomPage({
             return (
               <article
                 key={message.id ?? `${message.senderId}-${message.text}`}
-                className={`max-w-[min(100%,36rem)] rounded-lg px-3.5 py-2.5 shadow-sm ${
-                  isOwn
-                    ? "ml-auto bg-bubble-out"
-                    : "mr-auto border border-border bg-bubble-in"
+                className={`max-w-[min(100%,36rem)] px-3.5 py-2.5 ${
+                  isOwn ? "bubble-out ml-auto" : "bubble-in mr-auto"
                 }`}
+                style={{
+                  animation: "fade-rise 280ms ease-out both",
+                  animationDelay: `${Math.min(index, 8) * 20}ms`,
+                }}
               >
                 <div className="mb-1 flex items-center justify-between gap-3">
                   <p className="text-[11px] text-muted">
@@ -564,14 +562,14 @@ export default function ChatRoomPage({
                   <img
                     src={message.mediaUrl}
                     alt={message.text || "Image"}
-                    className="max-h-80 max-w-full rounded object-contain"
+                    className="max-h-80 max-w-full rounded-xl object-contain"
                   />
                 )}
                 {message.type === "video" && message.mediaUrl && (
                   <video
                     src={message.mediaUrl}
                     controls
-                    className="max-h-80 max-w-full rounded"
+                    className="max-h-80 max-w-full rounded-xl"
                   />
                 )}
                 {message.type === "file" && (
@@ -596,7 +594,7 @@ export default function ChatRoomPage({
         )}
       </div>
 
-      <footer className="no-print border-t border-border bg-surface px-4 py-3 sm:px-6">
+      <footer className="composer-bar no-print px-4 py-3 sm:px-6">
         {!canSendToAll && (
           <label className="mb-3 flex flex-col gap-1.5">
             <span className="text-xs font-medium uppercase tracking-[0.12em] text-muted">
@@ -605,7 +603,7 @@ export default function ChatRoomPage({
             <select
               value={selectedRecipients[0] ?? ""}
               onChange={(e) => setSelectedRecipients([e.target.value])}
-              className="rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent"
+              className="input-glass"
             >
               {restrictedRecipients.map((uid) => (
                 <option key={uid} value={uid}>
@@ -624,7 +622,7 @@ export default function ChatRoomPage({
             <select
               value={selectedRecipients[0] ?? "ALL"}
               onChange={(e) => setSelectedRecipients([e.target.value])}
-              className="rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent"
+              className="input-glass"
             >
               <option value="ALL">Everyone</option>
               {restrictedRecipients.map((uid) => (
@@ -637,18 +635,18 @@ export default function ChatRoomPage({
         )}
 
         <form onSubmit={handleSendText} className="flex flex-col gap-3">
-          <div className="flex items-end gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
             <textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
               rows={2}
               placeholder={linkMode ? "Paste a URL…" : "Write a message…"}
-              className="min-h-[2.75rem] flex-1 resize-y rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent"
+              className="input-glass min-h-[2.75rem] flex-1 resize-y"
             />
             <button
               type="submit"
               disabled={sending || !text.trim()}
-              className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-white transition hover:bg-accent-hover disabled:opacity-60"
+              className="btn-pill btn-pill-primary w-full py-2.5 sm:w-auto"
             >
               <Send className="size-4" />
               Send
@@ -660,10 +658,8 @@ export default function ChatRoomPage({
               <button
                 type="button"
                 onClick={() => setLinkMode((prev) => !prev)}
-                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs transition ${
-                  linkMode
-                    ? "border-accent bg-bubble-out text-accent"
-                    : "border-border text-muted hover:text-foreground"
+                className={`btn-pill text-xs ${
+                  linkMode ? "btn-pill-soft" : "btn-pill-ghost"
                 }`}
               >
                 <LinkIcon className="size-3.5" />
@@ -676,7 +672,7 @@ export default function ChatRoomPage({
                   type="button"
                   onClick={() => imageInputRef.current?.click()}
                   disabled={sending}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs text-muted hover:text-foreground disabled:opacity-60"
+                  className="btn-pill btn-pill-ghost text-xs disabled:opacity-60"
                 >
                   <ImageIcon className="size-3.5" />
                   Image
@@ -703,7 +699,7 @@ export default function ChatRoomPage({
                   type="button"
                   onClick={() => videoInputRef.current?.click()}
                   disabled={sending}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs text-muted hover:text-foreground disabled:opacity-60"
+                  className="btn-pill btn-pill-ghost text-xs disabled:opacity-60"
                 >
                   <Video className="size-3.5" />
                   Video
@@ -730,7 +726,7 @@ export default function ChatRoomPage({
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={sending}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs text-muted hover:text-foreground disabled:opacity-60"
+                  className="btn-pill btn-pill-ghost text-xs disabled:opacity-60"
                 >
                   <FileIcon className="size-3.5" />
                   File
@@ -761,14 +757,16 @@ export default function ChatRoomPage({
       </footer>
 
       {showIdentity && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/30 px-4 backdrop-blur-sm">
           <form
             onSubmit={handleSaveIdentity}
-            className="w-full max-w-md rounded-lg border border-border bg-surface p-6 shadow-lg"
+            className="glass-card animate-fade-rise w-full max-w-md"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="text-lg font-medium">Display name</h2>
+                <h2 className="text-lg font-medium text-slate-800">
+                  Display name
+                </h2>
                 <p className="mt-1 text-sm text-muted">
                   Optional identity shown next to your messages.
                 </p>
@@ -786,21 +784,18 @@ export default function ChatRoomPage({
               type="text"
               value={identityDraft}
               onChange={(e) => setIdentityDraft(e.target.value)}
-              className="mt-5 w-full rounded-md border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-accent"
+              className="input-glass mt-5"
               placeholder="Anonymous"
             />
             <div className="mt-5 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setShowIdentity(false)}
-                className="rounded-md border border-border px-3 py-2 text-sm text-muted"
+                className="btn-pill btn-pill-ghost"
               >
                 Cancel
               </button>
-              <button
-                type="submit"
-                className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white"
-              >
+              <button type="submit" className="btn-pill btn-pill-primary">
                 Save
               </button>
             </div>
