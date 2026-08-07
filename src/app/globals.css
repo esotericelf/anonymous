@@ -46,8 +46,9 @@ body {
   color: var(--foreground);
   font-family: var(--font-manrope), sans-serif;
   background:
-    radial-gradient(ellipse 90% 60% at 10% -10%, #f4faf7 0%, transparent 55%),
-    radial-gradient(ellipse 70% 50% at 95% 15%, #cfe3dc 0%, transparent 50%),
+    radial-gradient(ellipse 80% 55% at 8% 0%, #f7fcfa 0%, transparent 58%),
+    radial-gradient(ellipse 65% 50% at 92% 18%, #b9d8cd 0%, transparent 52%),
+    radial-gradient(ellipse 50% 40% at 50% 100%, #c5d9d1 0%, transparent 55%),
     linear-gradient(165deg, var(--background) 0%, var(--background-mid) 48%, var(--background-deep) 100%);
   background-attachment: fixed;
   min-height: 100%;

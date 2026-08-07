@@ -91,22 +91,22 @@ function HomePageContent() {
         style={{ animationDelay: "1.4s" }}
       />
 
-      <main className="relative mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-6 py-12 sm:py-16">
-        <div className="animate-fade-rise flex flex-col items-start gap-5">
+      <main className="relative mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 py-10 sm:max-w-lg sm:px-6 sm:py-14">
+        <div className="animate-fade-rise flex flex-col items-start gap-4">
           <span className="brand-mark" aria-hidden>
             <MessageCircle className="size-6" strokeWidth={1.75} />
           </span>
           <div>
-            <h1 className="font-display text-5xl tracking-tight text-ink sm:text-6xl">
+            <h1 className="font-display text-[3.25rem] leading-[1.05] tracking-tight text-ink sm:text-6xl">
               Anonymous
             </h1>
-            <p className="mt-3 max-w-sm text-base leading-relaxed text-muted">
+            <p className="mt-3 max-w-sm text-[0.95rem] leading-relaxed text-muted sm:text-base">
               Private rooms for quiet conversations.
             </p>
           </div>
         </div>
 
-        <div className="animate-fade-rise-delay mt-10 space-y-5">
+        <div className="animate-fade-rise-delay mt-8 space-y-4 sm:mt-9 sm:space-y-5">
           <div className="segment" role="tablist" aria-label="Portal mode">
             <button
               type="button"
