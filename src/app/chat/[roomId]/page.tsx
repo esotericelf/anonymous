@@ -10,8 +10,6 @@ import {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
-import html2canvas from "html2canvas";
-import { jsPDF } from "jspdf";
 import {
   ArrowLeft,
   FileIcon,
@@ -45,6 +43,7 @@ import {
   type Message,
   type ParticipantPermissions,
 } from "@/lib/crud";
+import { exportChatPdf } from "@/lib/exportChatPdf";
 import { useChatRoom } from "@/hooks/useChatRoom";
 import HaloTop from "@/components/HaloTop";
 import UserRoomConfigPanel from "@/components/UserRoomConfigPanel";
@@ -300,42 +299,21 @@ export default function ChatRoomPage({
   }
 
   async function handleExportPdf() {
-    if (!threadRef.current) return;
     setExporting(true);
     setError(null);
 
     try {
-      const canvas = await html2canvas(threadRef.current, {
-        backgroundColor: "#F0F2F5",
-        scale: 2,
-        useCORS: true,
-      });
-      const imgData = canvas.toDataURL("image/png");
-      const pdf = new jsPDF({
-        orientation: "portrait",
-        unit: "mm",
-        format: "a4",
-      });
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
-      const margin = 10;
-      const imgWidth = pageWidth - margin * 2;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-
-      let heightLeft = imgHeight;
-      let position = margin;
-
-      pdf.addImage(imgData, "PNG", margin, position, imgWidth, imgHeight);
-      heightLeft -= pageHeight - margin * 2;
-
-      while (heightLeft > 0) {
-        position = margin - (imgHeight - heightLeft);
-        pdf.addPage();
-        pdf.addImage(imgData, "PNG", margin, position, imgWidth, imgHeight);
-        heightLeft -= pageHeight - margin * 2;
+      if (filteredMessages.length === 0) {
+        throw new Error("No messages to export yet.");
       }
 
-      pdf.save(`chat-history-${roomId}.pdf`);
+      exportChatPdf({
+        roomId,
+        roomTitle: room?.title,
+        messages: filteredMessages,
+        senderLabel: (senderId) =>
+          participantNameByUid.get(senderId) ?? senderId.slice(0, 8),
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "PDF export failed.");
     } finally {
