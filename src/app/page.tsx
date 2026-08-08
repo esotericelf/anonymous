@@ -123,56 +123,61 @@ function HomePageContent() {
   }
 
   return (
-    <div className="workspace">
+    <div className="flex min-h-screen flex-col items-center justify-start bg-[#F8FAFC] px-4 pt-24 pb-12 space-y-6 [background-image:var(--ambient)]">
       <HaloTop
         subtitle="Private rooms for quiet conversations"
         accessKey={roomId.trim() || undefined}
       />
 
-      <main className="deck animate-fade-rise space-y-5">
-        <div>
-          <h1 className="font-display text-3xl tracking-tight text-ink sm:text-4xl">
+      <main className="mx-auto flex w-full max-w-md animate-fade-rise flex-col items-center space-y-6 pt-2 sm:pt-4">
+        {/* 1. Header Section */}
+        <div className="space-y-2 text-center">
+          <div className="mb-2 inline-flex items-center justify-center rounded-2xl border border-emerald-100 bg-emerald-50 p-3 text-emerald-600 shadow-sm">
+            <ShieldCheck className="h-8 w-8" strokeWidth={2} />
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             Anonymous
           </h1>
-          <p className="mt-2 max-w-md text-sm leading-relaxed text-muted">
-            Enter with a room key, or open the admin portal.
+          <p className="text-sm font-medium text-slate-500">
+            Private rooms for quiet conversations
           </p>
         </div>
 
-        <div className="segment" role="tablist" aria-label="Portal mode">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "user"}
-            data-active={tab === "user"}
-            onClick={() => {
-              setTab("user");
-              setError(null);
-            }}
-            className="segment-btn"
-          >
-            <DoorOpen className="size-4" />
-            Join room
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "admin"}
-            data-active={tab === "admin"}
-            onClick={() => {
-              setTab("admin");
-              setError(null);
-            }}
-            className="segment-btn"
-          >
-            <ShieldCheck className="size-4" />
-            Admin
-          </button>
-        </div>
+        {/* 2. Login Tab / Access Box — attached directly below header */}
+        <div className="w-full space-y-4 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xl shadow-slate-200/50 sm:p-6">
+          <div className="segment" role="tablist" aria-label="Portal mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "user"}
+              data-active={tab === "user"}
+              onClick={() => {
+                setTab("user");
+                setError(null);
+              }}
+              className="segment-btn"
+            >
+              <DoorOpen className="size-4" />
+              Join room
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "admin"}
+              data-active={tab === "admin"}
+              onClick={() => {
+                setTab("admin");
+                setError(null);
+              }}
+              className="segment-btn"
+            >
+              <ShieldCheck className="size-4" />
+              Admin
+            </button>
+          </div>
 
-        <div className="space-y-4">
           {autoJoining ? (
-            <div className="flex flex-col items-center gap-3 py-8 text-center text-sm text-muted">
+            <div className="flex flex-col items-center gap-3 py-6 text-center text-sm text-muted">
               <LoaderCircle className="size-5 animate-spin text-accent" />
               <p>Opening your invite and admitting you to the room…</p>
             </div>
@@ -237,7 +242,7 @@ function HomePageContent() {
               <button
                 type="submit"
                 disabled={loading}
-                className="btn btn-primary mt-1 py-2.5"
+                className="btn btn-primary mt-1 w-full py-2.5"
               >
                 {loading ? (
                   <LoaderCircle className="size-4 animate-spin" />
@@ -257,7 +262,7 @@ function HomePageContent() {
                 type="button"
                 onClick={handleAdminLogin}
                 disabled={loading}
-                className="btn btn-primary py-2.5"
+                className="btn btn-primary w-full py-2.5"
               >
                 {loading ? (
                   <LoaderCircle className="size-4 animate-spin" />
@@ -292,7 +297,7 @@ export default function HomePage() {
   return (
     <Suspense
       fallback={
-        <div className="workspace flex items-center justify-center gap-2 text-muted">
+        <div className="flex min-h-screen items-center justify-center gap-2 bg-[#F8FAFC] text-muted [background-image:var(--ambient)]">
           <LoaderCircle className="size-4 animate-spin" />
           Loading…
         </div>
