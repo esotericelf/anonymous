@@ -64,8 +64,11 @@ service firebase.storage {
       allow read: if roomAllowsPresence(roomId)
         && (isAdmin() || isParticipant(roomId));
 
+      // Admin may always purge media (including terminated remnant rooms).
+      allow delete: if isAdmin();
+
       // No uploads while locked — including admin.
-      allow write: if roomAllowsChat(roomId)
+      allow create, update: if roomAllowsChat(roomId)
         && (
           isAdmin()
           || (

@@ -41,6 +41,7 @@ import {
   unlockChatroom,
   type Chatroom,
 } from "@/lib/crud";
+import { purgeRoomPermanently } from "@/lib/deleteRoomPermanently";
 
 export default function AdminDashboardPage() {
   const router = useRouter();
@@ -201,6 +202,27 @@ export default function AdminDashboardPage() {
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to kill room.");
+    }
+  }
+
+  async function handlePurgeTerminatedRoom(id: string) {
+    const confirmed = window.confirm(
+      "Are you sure you want to permanently delete this room and all its stored message history?"
+    );
+    if (!confirmed) return;
+
+    setError(null);
+    setSuccess(null);
+    try {
+      await purgeRoomPermanently(id);
+      setRooms((prev) => prev.filter((room) => room.id !== id));
+      setSuccess(
+        `Room “${id}” permanently deleted. Remnant Firestore docs and Storage media were purged.`
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to permanently delete room."
+      );
     }
   }
 
@@ -415,7 +437,18 @@ export default function AdminDashboardPage() {
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {room.status !== "terminated" && (
+                    {room.status === "terminated" ? (
+                      <button
+                        type="button"
+                        title="Purge / Delete Permanently"
+                        aria-label={`Purge / Delete Permanently room ${room.id}`}
+                        onClick={() => void handlePurgeTerminatedRoom(room.id)}
+                        className="inline-flex items-center gap-1.5 rounded-lg p-1.5 text-sm text-red-500 hover:bg-red-50"
+                      >
+                        <Trash2 className="size-4" />
+                        Purge
+                      </button>
+                    ) : (
                       <>
                         <Link
                           href={`/chat/${encodeURIComponent(room.id)}`}
