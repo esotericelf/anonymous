@@ -337,6 +337,50 @@ export async function sendMessage(
   return docRef.id;
 }
 
+function toMillis(value: Message["timestamp"] | Participant["historyAccessCutoff"]): number {
+  if (!value) return 0;
+  if (typeof (value as { toMillis?: () => number }).toMillis === "function") {
+    return (value as { toMillis: () => number }).toMillis();
+  }
+  if (typeof (value as { toDate?: () => Date }).toDate === "function") {
+    return (value as { toDate: () => Date }).toDate().getTime();
+  }
+  if (value instanceof Date) return value.getTime();
+  const asNumber = Number(value);
+  return Number.isFinite(asNumber) ? asNumber : 0;
+}
+
+/**
+ * Client-side fine-grained message visibility (mirrors canReadMessage rules).
+ * Used because collection list rules cannot express per-doc filters in queries.
+ */
+export function filterReadableMessages(
+  messages: Message[],
+  viewer: Participant | null | undefined,
+  viewerUid: string | undefined,
+  isAdmin = false
+): Message[] {
+  if (isAdmin) return messages;
+  if (!viewer || !viewerUid) return [];
+
+  const canReadFrom = viewer.permissions.canReadFrom ?? [];
+  const readAll = canReadFrom.includes("ALL");
+  const cutoffMs = toMillis(viewer.historyAccessCutoff);
+
+  return messages.filter((message) => {
+    if (toMillis(message.timestamp) < cutoffMs) return false;
+    if (!readAll && !canReadFrom.includes(message.senderId)) return false;
+
+    const visibleTo = message.senderVisibleToUserIds;
+    if (!visibleTo || visibleTo.length === 0 || visibleTo.includes("ALL")) {
+      return true;
+    }
+    return (
+      visibleTo.includes(viewerUid) || message.senderId === viewerUid
+    );
+  });
+}
+
 export function subscribeMessages(
   roomId: string,
   callback: (messages: Message[]) => void,

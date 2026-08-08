@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { User } from "firebase/auth";
 import { isAdminUser, watchAuth } from "@/lib/auth";
 import {
+  filterReadableMessages,
   getParticipant,
   subscribeChatroom,
   subscribeMessages,
@@ -39,7 +40,7 @@ export function useChatRoom(roomId: string) {
     useState<Participant | null>(null);
   const [room, setRoom] = useState<Chatroom | null>(null);
   const [roomResolved, setRoomResolved] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [rawMessages, setRawMessages] = useState<Message[]>([]);
   const [participants, setParticipants] = useState<Participant[]>([]);
 
   useEffect(() => {
@@ -58,7 +59,7 @@ export function useChatRoom(roomId: string) {
     setInitialParticipant(null);
     setRoom(null);
     setRoomResolved(false);
-    setMessages([]);
+    setRawMessages([]);
     setParticipants([]);
   }, [roomId]);
 
@@ -127,7 +128,7 @@ export function useChatRoom(roomId: string) {
       },
       onError
     );
-    const unsubMessages = subscribeMessages(roomId, setMessages, onError);
+    const unsubMessages = subscribeMessages(roomId, setRawMessages, onError);
     const unsubParticipants = subscribeParticipants(
       roomId,
       setParticipants,
@@ -141,6 +142,15 @@ export function useChatRoom(roomId: string) {
     };
   }, [isMemberReady, roomId, user]);
 
+  const selfParticipant =
+    participants.find((entry) => entry.uid === user?.uid) ?? initialParticipant;
+  const messages = filterReadableMessages(
+    rawMessages,
+    selfParticipant,
+    user?.uid,
+    isAdminUser(user)
+  );
+
   return {
     user,
     authReady,
@@ -153,7 +163,7 @@ export function useChatRoom(roomId: string) {
     roomResolved,
     setRoom,
     messages,
-    setMessages,
+    setMessages: setRawMessages,
     participants,
     setParticipants,
   };

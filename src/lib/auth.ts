@@ -21,29 +21,97 @@ function isAuthError(err: unknown): err is AuthError {
   );
 }
 
-/** Map Firebase Auth errors to actionable UI copy. */
-export function formatAuthError(err: unknown, fallback: string): string {
-  if (isAuthError(err)) {
-    if (err.code === "auth/admin-restricted-operation") {
-      return (
-        "Anonymous sign-in is disabled for this Firebase project. " +
-        "In Firebase Console → Authentication → Sign-in method, enable Anonymous, then try again."
-      );
-    }
-    if (err.code === "auth/operation-not-allowed") {
-      return (
-        "This sign-in method is not enabled. Check Authentication → Sign-in method in Firebase Console."
-      );
-    }
-    if (err.code === "auth/popup-closed-by-user") {
-      return "Sign-in popup was closed before completing.";
-    }
-    if (err.code === "auth/popup-blocked") {
-      return "Sign-in popup was blocked by the browser.";
-    }
-    if (err.message) return err.message;
+function errorCode(err: unknown): string | null {
+  if (
+    err &&
+    typeof err === "object" &&
+    "code" in err &&
+    typeof (err as { code: unknown }).code === "string"
+  ) {
+    return (err as { code: string }).code;
   }
-  if (err instanceof Error && err.message) return err.message;
+  return null;
+}
+
+function errorMessage(err: unknown): string | null {
+  if (
+    err &&
+    typeof err === "object" &&
+    "message" in err &&
+    typeof (err as { message: unknown }).message === "string"
+  ) {
+    return (err as { message: string }).message;
+  }
+  return null;
+}
+
+/** Map Firebase Auth / Functions errors to actionable UI copy. */
+export function formatAuthError(err: unknown, fallback: string): string {
+  const code = errorCode(err);
+  const message = errorMessage(err) ?? "";
+
+  if (code === "auth/admin-restricted-operation") {
+    return (
+      "Anonymous sign-in is disabled for this Firebase project. " +
+      "In Firebase Console → Authentication → Sign-in method, enable Anonymous, then try again."
+    );
+  }
+  if (code === "auth/operation-not-allowed") {
+    return (
+      "This sign-in method is not enabled. Check Authentication → Sign-in method in Firebase Console."
+    );
+  }
+  if (code === "auth/popup-closed-by-user") {
+    return "Sign-in popup was closed before completing.";
+  }
+  if (code === "auth/popup-blocked") {
+    return "Sign-in popup was blocked by the browser.";
+  }
+
+  // Callable joinRoom errors (firebase/functions wraps as functions/*).
+  if (
+    code === "functions/invalid-argument" ||
+    code === "invalid-argument" ||
+    /incorrect room password/i.test(message)
+  ) {
+    if (/incorrect room password/i.test(message)) {
+      return "Incorrect room password. Check the access key and try again.";
+    }
+  }
+  if (code === "functions/not-found" || code === "not-found") {
+    return "Room not found. Check the Room ID and try again.";
+  }
+  if (
+    code === "functions/failed-precondition" ||
+    code === "failed-precondition"
+  ) {
+    if (/locked/i.test(message)) {
+      return "This room is locked. New joins are disabled.";
+    }
+    if (/terminated/i.test(message)) {
+      return "This room has been terminated.";
+    }
+    if (/credentials/i.test(message)) {
+      return "Room credentials are not configured. Ask the admin to regenerate the access key.";
+    }
+  }
+  if (code === "functions/unauthenticated" || code === "unauthenticated") {
+    return "Sign-in required before joining. Please try again.";
+  }
+  if (code === "functions/permission-denied" || code === "permission-denied") {
+    if (/incorrect room password/i.test(message)) {
+      return "Incorrect room password. Check the access key and try again.";
+    }
+  }
+
+  if (isAuthError(err) && err.message) return err.message;
+  if (err instanceof Error && err.message) {
+    // Strip Firebase Functions prefix noise: "FirebaseError: ..." / "functions/..."
+    const cleaned = err.message
+      .replace(/^FirebaseError:\s*/i, "")
+      .replace(/^functions\/[a-z-]+:\s*/i, "");
+    return cleaned || fallback;
+  }
   return fallback;
 }
 
@@ -209,6 +277,13 @@ export async function joinRoomSecure(options: {
   password: string;
   displayName?: string;
 }): Promise<JoinRoomResult> {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error("Sign-in required before joining. Please try again.");
+  }
+  // Ensure the ID token is ready before the callable (avoids unauthenticated races).
+  await user.getIdToken();
+
   const joinRoom = httpsCallable<
     { roomId: string; password: string; displayName?: string },
     {
@@ -222,12 +297,12 @@ export async function joinRoomSecure(options: {
 
   try {
     const result = await joinRoom({
-      roomId: options.roomId,
+      roomId: options.roomId.trim(),
       password: options.password,
       displayName: options.displayName ?? "",
     });
     return {
-      roomId: result.data.roomId || options.roomId,
+      roomId: result.data.roomId || options.roomId.trim(),
       allowSelfIdentify: result.data.allowSelfIdentify !== false,
       displayNameRestricted: !!result.data.displayNameRestricted,
       assignedDisplayName: result.data.assignedDisplayName ?? null,

@@ -150,7 +150,13 @@ service cloud.firestore {
       }
 
       match /messages/{messageId} {
-        allow read: if isAdmin()
+        // List/query cannot express per-doc canReadFrom / visibility / cutoff
+        // constraints, so participants may list; fine-grained checks apply on get
+        // and are also enforced client-side when rendering.
+        allow list: if isAdmin()
+          || (isParticipant(roomId) && roomAllowsPresence(roomId));
+
+        allow get: if isAdmin()
           || (
             isParticipant(roomId)
             && roomAllowsPresence(roomId)

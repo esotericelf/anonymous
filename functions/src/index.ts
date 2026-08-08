@@ -153,7 +153,9 @@ export const joinRoom = onCall({ enforceAppCheck: false }, async (request) => {
 
   const candidateHash = hashRoomPassword(password);
   if (!safeEqualHex(storedHash, candidateHash)) {
-    throw new HttpsError("permission-denied", "Incorrect room password.");
+    // Use invalid-argument (HTTP 400) so clients don't confuse a bad key
+    // with Cloud Functions IAM / invoker 403s.
+    throw new HttpsError("invalid-argument", "Incorrect room password.");
   }
 
   if (typeof roomSnap.get("passwordHash") === "string") {
