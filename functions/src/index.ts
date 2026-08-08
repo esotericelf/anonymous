@@ -169,32 +169,41 @@ export const joinRoom = onCall({ enforceAppCheck: false }, async (request) => {
   }
 
   const allowSelfIdentify = roomSnap.get("allowSelfIdentify") !== false;
-  if (displayName && !allowSelfIdentify) {
-    throw new HttpsError(
-      "permission-denied",
-      "Self-identification is disabled for this room."
-    );
-  }
-
   const uid = request.auth.uid;
+  const anonymousLabel = `User_${uid.slice(0, 5)}`;
+  const requestedCustomName = Boolean(displayName);
+  const displayNameRestricted = requestedCustomName && !allowSelfIdentify;
+  const assignedDisplayName = allowSelfIdentify
+    ? displayName
+    : anonymousLabel;
+
   const participantRef = db.doc(`chatrooms/${roomId}/participants/${uid}`);
   const existing = await participantRef.get();
 
   if (existing.exists) {
     if (allowSelfIdentify && displayName) {
       await participantRef.update({ displayName });
+    } else if (!allowSelfIdentify) {
+      await participantRef.update({ displayName: anonymousLabel });
     }
   } else {
     await participantRef.set({
       uid,
       role: "member",
-      displayName: allowSelfIdentify ? displayName : null,
+      displayName: assignedDisplayName,
+      visibleToUserIds: ["ALL"],
       historyAccessCutoff: Timestamp.now(),
       ...DEFAULT_PERMISSIONS,
     });
   }
 
-  return { ok: true, roomId, allowSelfIdentify };
+  return {
+    ok: true,
+    roomId,
+    allowSelfIdentify,
+    displayNameRestricted,
+    assignedDisplayName,
+  };
 });
 
 type KillRequest = {

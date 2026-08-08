@@ -38,6 +38,8 @@ export interface Participant {
   displayName: string | null;
   historyAccessCutoff: Timestamp | Date;
   permissions: ParticipantPermissions;
+  /** Volunteer audience: who may see this member's outgoing messages. */
+  visibleToUserIds: string[];
 }
 
 export interface Message {
@@ -50,6 +52,8 @@ export interface Message {
   mediaUrl?: string;
   fileSizeMB?: number;
   isBookmarkedByAdmin?: boolean;
+  /** Snapshot of sender visibleToUserIds at send time. */
+  senderVisibleToUserIds?: string[];
 }
 
 export type RoomStatus = "active" | "locked" | "terminated";
@@ -306,8 +310,17 @@ export async function sendMessage(
   message: Omit<Message, "timestamp">
 ): Promise<string> {
   const { id: _id, ...payload } = message;
+  let senderVisibleToUserIds = payload.senderVisibleToUserIds;
+  if (!senderVisibleToUserIds) {
+    const sender = await getParticipant(roomId, payload.senderId);
+    senderVisibleToUserIds = sender?.visibleToUserIds?.length
+      ? sender.visibleToUserIds
+      : ["ALL"];
+  }
+
   const docRef = await addDoc(collection(db, "chatrooms", roomId, "messages"), {
     ...payload,
+    senderVisibleToUserIds,
     isBookmarkedByAdmin: payload.isBookmarkedByAdmin ?? false,
     timestamp: serverTimestamp(),
   });
@@ -347,6 +360,7 @@ type ParticipantDocData = ParticipantPermissions & {
   role?: "admin" | "member";
   displayName?: string | null;
   historyAccessCutoff?: Timestamp | Date;
+  visibleToUserIds?: string[];
 };
 
 function parseParticipant(id: string, data: ParticipantDocData): Participant {
@@ -355,6 +369,10 @@ function parseParticipant(id: string, data: ParticipantDocData): Participant {
     role: data.role ?? "member",
     displayName: data.displayName ?? null,
     historyAccessCutoff: data.historyAccessCutoff ?? new Date(0),
+    visibleToUserIds:
+      Array.isArray(data.visibleToUserIds) && data.visibleToUserIds.length > 0
+        ? data.visibleToUserIds
+        : ["ALL"],
     permissions: {
       canReadFrom: data.canReadFrom ?? [],
       canSendTo: data.canSendTo ?? [],
@@ -367,6 +385,12 @@ function parseParticipant(id: string, data: ParticipantDocData): Participant {
       maxVideoSizeMB: data.maxVideoSizeMB ?? 0,
     },
   };
+}
+
+export function participantLabel(participant: Participant): string {
+  const name = participant.displayName?.trim();
+  if (name) return name;
+  return `User_${participant.uid.slice(0, 5)}`;
 }
 
 export async function getParticipant(
@@ -426,5 +450,31 @@ export async function updateParticipantSettings(
     historyAccessCutoff: Timestamp.fromDate(historyAccessCutoff),
     ...(displayName !== undefined ? { displayName } : {}),
     ...(role !== undefined ? { role } : {}),
+  });
+}
+
+/** Admin matrix: write permission fields for one participant document. */
+export async function updateParticipantPermissions(
+  roomId: string,
+  uid: string,
+  permissions: ParticipantPermissions
+): Promise<void> {
+  await updateDoc(doc(db, "chatrooms", roomId, "participants", uid), {
+    ...permissions,
+  });
+}
+
+/** Member self-service: volunteer who may see my outgoing messages. */
+export async function updateVisibleToUserIds(
+  roomId: string,
+  uid: string,
+  visibleToUserIds: string[]
+): Promise<void> {
+  const next =
+    visibleToUserIds.includes("ALL") || visibleToUserIds.length === 0
+      ? ["ALL"]
+      : Array.from(new Set(visibleToUserIds));
+  await updateDoc(doc(db, "chatrooms", roomId, "participants", uid), {
+    visibleToUserIds: next,
   });
 }

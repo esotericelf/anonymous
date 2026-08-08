@@ -24,6 +24,7 @@ import {
   Search,
   Send,
   Settings2,
+  Shield,
   Star,
   UserRound,
   Video,
@@ -42,6 +43,7 @@ import {
   canRemainInRoom,
   getParticipant,
   isRoomLocked,
+  participantLabel,
   sendMessage,
   subscribeChatroom,
   subscribeMessages,
@@ -54,6 +56,7 @@ import {
   type Participant,
   type ParticipantPermissions,
 } from "@/lib/crud";
+import UserRoomConfigPanel from "@/components/UserRoomConfigPanel";
 import type { User } from "firebase/auth";
 
 function fileSizeMB(file: File): number {
@@ -101,6 +104,7 @@ export default function ChatRoomPage({
   const [sending, setSending] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [showIdentity, setShowIdentity] = useState(false);
+  const [showRoomConfig, setShowRoomConfig] = useState(false);
   const [identityDraft, setIdentityDraft] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
@@ -110,10 +114,21 @@ export default function ChatRoomPage({
   const admin = isAdminUser(user);
   const allowSelfIdentify = room?.allowSelfIdentify !== false;
 
+  const selfParticipant = useMemo(
+    () => participants.find((entry) => entry.uid === user?.uid) ?? null,
+    [participants, user?.uid]
+  );
+
+  useEffect(() => {
+    if (!selfParticipant) return;
+    setPermissions(selfParticipant.permissions);
+    setIdentityDraft(selfParticipant.displayName ?? "");
+  }, [selfParticipant]);
+
   const participantNameByUid = useMemo(() => {
     const map = new Map<string, string>();
     for (const entry of participants) {
-      map.set(entry.uid, entry.displayName?.trim() || entry.uid.slice(0, 8));
+      map.set(entry.uid, participantLabel(entry));
     }
     return map;
   }, [participants]);
@@ -454,6 +469,16 @@ export default function ChatRoomPage({
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {selfParticipant && (
+              <button
+                type="button"
+                onClick={() => setShowRoomConfig(true)}
+                className="btn btn-soft !px-3 !py-2 text-xs"
+              >
+                <Shield className="size-3.5" />
+                Privacy
+              </button>
+            )}
             {(allowSelfIdentify || admin) && !locked && (
               <button
                 type="button"
@@ -806,6 +831,19 @@ export default function ChatRoomPage({
           )}
         </div>
       </footer>
+
+      {selfParticipant && (
+        <UserRoomConfigPanel
+          open={showRoomConfig}
+          onClose={() => setShowRoomConfig(false)}
+          roomId={roomId}
+          roomTitle={room?.title}
+          self={selfParticipant}
+          participants={participants}
+          allowSelfIdentify={allowSelfIdentify}
+          disabled={locked}
+        />
+      )}
 
       {showIdentity && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4">

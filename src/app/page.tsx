@@ -28,6 +28,7 @@ function HomePageContent() {
   const [roomPassword, setRoomPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [autoJoining, setAutoJoining] = useState(false);
   const autoJoinStarted = useRef(false);
@@ -72,22 +73,35 @@ function HomePageContent() {
   async function handleUserJoin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    setNotice(null);
     setLoading(true);
 
     try {
       const trimmedRoomId = roomId.trim();
+      const requestedName = displayName.trim();
       if (!trimmedRoomId || !roomPassword) {
         throw new Error("Room ID and password are required.");
       }
 
       // Path A: anonymous room entry (never Google / never Admin SDK on client)
-      await loginAnonymously();
+      const user = await loginAnonymously();
 
-      await joinRoomSecure({
+      const joinResult = await joinRoomSecure({
         roomId: trimmedRoomId,
         password: roomPassword,
-        displayName: displayName.trim(),
+        displayName: requestedName,
       });
+
+      if (joinResult.displayNameRestricted && requestedName) {
+        const fallback =
+          joinResult.assignedDisplayName ||
+          `User_${user.uid.slice(0, 5)}`;
+        setDisplayName(fallback);
+        setNotice(
+          "Custom display names are restricted by the admin. You will enter as an anonymous UID."
+        );
+        await new Promise((resolve) => window.setTimeout(resolve, 1400));
+      }
 
       router.push(`/chat/${encodeURIComponent(trimmedRoomId)}`);
     } catch (err) {
@@ -260,6 +274,14 @@ function HomePageContent() {
               </div>
             )}
 
+            {notice && (
+              <p
+                className="panel mt-5 bg-accent-soft px-3 py-2 text-sm font-medium text-ink"
+                role="status"
+              >
+                {notice}
+              </p>
+            )}
             {error && (
               <p className="mt-5 text-sm text-danger" role="alert">
                 {error}

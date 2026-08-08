@@ -197,14 +197,27 @@ export async function purgeClientSession(): Promise<void> {
  * Trusted join: password check + participant create run in Cloud Function
  * (Admin SDK). Client only supplies the anonymous session + access key.
  */
+export type JoinRoomResult = {
+  roomId: string;
+  allowSelfIdentify: boolean;
+  displayNameRestricted: boolean;
+  assignedDisplayName: string | null;
+};
+
 export async function joinRoomSecure(options: {
   roomId: string;
   password: string;
   displayName?: string;
-}): Promise<{ roomId: string; allowSelfIdentify: boolean }> {
+}): Promise<JoinRoomResult> {
   const joinRoom = httpsCallable<
     { roomId: string; password: string; displayName?: string },
-    { ok: boolean; roomId: string; allowSelfIdentify: boolean }
+    {
+      ok: boolean;
+      roomId: string;
+      allowSelfIdentify: boolean;
+      displayNameRestricted?: boolean;
+      assignedDisplayName?: string | null;
+    }
   >(functions, "joinRoom");
 
   try {
@@ -216,8 +229,15 @@ export async function joinRoomSecure(options: {
     return {
       roomId: result.data.roomId || options.roomId,
       allowSelfIdentify: result.data.allowSelfIdentify !== false,
+      displayNameRestricted: !!result.data.displayNameRestricted,
+      assignedDisplayName: result.data.assignedDisplayName ?? null,
     };
   } catch (err) {
     throw new Error(formatAuthError(err, "Failed to join room."));
   }
+}
+
+/** Fallback label when admin disables custom display names. */
+export function anonymousDisplayName(uid: string): string {
+  return `User_${uid.slice(0, 5)}`;
 }
