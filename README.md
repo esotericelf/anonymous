@@ -1,20 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+This is a [Next.js](https://nextjs.org) project (anonymous chat rooms) backed by
+Firebase Authentication, Cloud Firestore, Cloud Storage, and Cloud Functions.
 
 ## Getting Started
 
-First, run the development server:
+### Local development with the Firebase Emulator Suite (recommended)
+
+This runs the whole stack locally with no real Firebase project or credentials.
+Requirements: Node.js 22, Java (for the Firestore/Auth/Storage emulators), and the
+Firebase CLI (`npm install -g firebase-tools`).
 
 ```bash
+# 1. Install dependencies and build the Cloud Functions
+npm ci
+npm --prefix functions ci
+npm --prefix functions run build
+
+# 2. Start the emulators (Auth, Functions, Firestore, Storage, UI on :4000)
+npm run emulators
+# (equivalently: firebase emulators:start --project demo-anonymous \
+#   --only auth,functions,firestore,storage)
+
+# 3. In another terminal, start the dev server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) for the app and
+[http://localhost:4000](http://localhost:4000) for the Emulator UI.
+
+The client is pointed at the emulators by `.env.development`
+(`NEXT_PUBLIC_FIREBASE_EMULATORS=true`), which Next.js loads only for `next dev`.
+Admin sign-in uses the Auth emulator's Google popup — sign in with the admin email
+configured in `src/lib/auth-constants.ts` and make sure "Email verified" is set.
+
+### Developing against a real Firebase project
+
+Create a git-ignored `.env.local` with your real `NEXT_PUBLIC_FIREBASE_*` values
+and set `NEXT_PUBLIC_FIREBASE_EMULATORS=false`; it overrides `.env.development`.
+Then run `npm run dev`.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
