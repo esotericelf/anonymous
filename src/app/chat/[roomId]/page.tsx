@@ -307,7 +307,7 @@ export default function ChatRoomPage({
         throw new Error("No messages to export yet.");
       }
 
-      exportChatPdf({
+      await exportChatPdf({
         roomId,
         roomTitle: room?.title,
         messages: filteredMessages,
