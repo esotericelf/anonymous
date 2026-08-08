@@ -50,12 +50,13 @@ service cloud.firestore {
 
     function canReadMessage(roomId) {
       let participant = getParticipant(roomId);
-      return resource.data.timestamp >= participant.historyAccessCutoff
-        && (
-          "ALL" in participant.canReadFrom
-          || resource.data.senderId in participant.canReadFrom
-        )
-        && senderVisibilityAllowsReader();
+      // Safe read fallbacks: missing cutoff / canReadFrom do not hard-fail.
+      let historyOk = !('historyAccessCutoff' in participant)
+        || resource.data.timestamp >= participant.historyAccessCutoff;
+      let readFromOk = !('canReadFrom' in participant)
+        || "ALL" in participant.canReadFrom
+        || resource.data.senderId in participant.canReadFrom;
+      return historyOk && readFromOk && senderVisibilityAllowsReader();
     }
 
     function recipientsAllowed(roomId) {
