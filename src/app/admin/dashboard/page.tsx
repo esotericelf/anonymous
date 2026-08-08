@@ -220,11 +220,11 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="app-shell">
-      <header className="sticky top-0 z-40 border-b border-border bg-[rgba(255,255,255,0.86)] px-6 py-4 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-4">
+      <header className="sticky top-0 z-40 px-6 py-4">
+        <div className="floating-nav mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="brand-mark !h-10 !w-10 !rounded-xl !shadow-none">
-              <ShieldCheck className="size-5" strokeWidth={1.75} />
+            <span className="brand-mark !h-10 !w-10">
+              <ShieldCheck className="size-5" strokeWidth={2.25} />
             </span>
             <div>
               <p className="font-display text-2xl tracking-tight text-ink">
@@ -336,7 +336,7 @@ export default function AdminDashboardPage() {
           </form>
 
           {createdInvite && (
-            <div className="mt-5 space-y-3 rounded-xl border border-accent/20 bg-accent-soft px-4 py-3 text-sm">
+            <div className="mt-5 space-y-3 panel bg-accent-soft px-4 py-3 text-sm">
               <p role="status">
                 Share Room ID <strong>{createdInvite.roomId}</strong> and key{" "}
                 <strong className="font-mono">{createdInvite.key}</strong>

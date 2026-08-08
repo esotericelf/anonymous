@@ -431,11 +431,11 @@ export default function ChatRoomPage({
 
   return (
     <div className="app-shell">
-      <header className="no-print sticky top-0 z-40 border-b border-border bg-[rgba(255,255,255,0.86)] px-4 py-3 backdrop-blur-md sm:px-6">
-        <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-3">
+      <header className="no-print sticky top-0 z-40 px-4 py-3 sm:px-6">
+        <div className="floating-nav mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="brand-mark !h-10 !w-10 !rounded-xl !shadow-none">
-              <MessageCircle className="size-5" strokeWidth={1.75} />
+            <span className="brand-mark !h-10 !w-10">
+              <MessageCircle className="size-5" strokeWidth={2.25} />
             </span>
             <div>
               <p className="font-display text-2xl tracking-tight text-ink">
@@ -496,8 +496,8 @@ export default function ChatRoomPage({
       </header>
 
       {admin && (
-        <div className="no-print border-b border-border bg-[rgba(255,255,255,0.65)] px-4 py-3 backdrop-blur-sm sm:px-6">
-          <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-3">
+        <div className="no-print px-4 py-2 sm:px-6">
+          <div className="panel mx-auto flex w-full max-w-3xl flex-wrap items-center gap-3 !rounded-2xl px-4 py-3">
             <label className="relative min-w-[12rem] flex-1">
               <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted" />
               <input
@@ -631,11 +631,11 @@ export default function ChatRoomPage({
       <footer className="composer no-print sticky bottom-0 px-4 py-3 sm:px-6">
         <div className="mx-auto w-full max-w-3xl">
           {locked ? (
-            <div className="flex items-start gap-3 rounded-xl border border-accent/20 bg-accent-soft px-4 py-3 text-sm text-foreground">
-              <LockKeyhole className="mt-0.5 size-4 shrink-0 text-accent" />
+            <div className="panel flex items-start gap-3 bg-accent-soft px-4 py-3 text-sm text-foreground">
+              <LockKeyhole className="mt-0.5 size-4 shrink-0 text-ink" />
               <div>
-                <p className="font-medium">Room locked</p>
-                <p className="mt-1 text-muted">
+                <p className="font-bold">Room locked</p>
+                <p className="mt-1 font-medium text-muted">
                   Chat activity is paused. You can stay connected and keep your
                   history; messaging resumes when an admin unlocks the room.
                 </p>
@@ -808,7 +808,7 @@ export default function ChatRoomPage({
       </footer>
 
       {showIdentity && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(20,33,43,0.35)] px-4 backdrop-blur-[2px]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4">
           <form
             onSubmit={handleSaveIdentity}
             className="panel w-full max-w-md p-6"

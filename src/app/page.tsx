@@ -114,26 +114,16 @@ function HomePageContent() {
 
   return (
     <div className="app-shell overflow-hidden">
-      <div
-        aria-hidden
-        className="atmosphere-orb left-[-4rem] top-16 h-56 w-56 bg-[#9ecfbf]/70"
-      />
-      <div
-        aria-hidden
-        className="atmosphere-orb bottom-10 right-[-3rem] h-64 w-64 bg-[#b7d7cc]/60"
-        style={{ animationDelay: "1.4s" }}
-      />
-
       <main className="relative mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 py-10 sm:max-w-lg sm:px-6 sm:py-14">
         <div className="animate-fade-rise flex flex-col items-start gap-4">
           <span className="brand-mark" aria-hidden>
-            <MessageCircle className="size-6" strokeWidth={1.75} />
+            <MessageCircle className="size-6" strokeWidth={2.25} />
           </span>
           <div>
-            <h1 className="font-display text-[3.25rem] leading-[1.05] tracking-tight text-ink sm:text-6xl">
+            <h1 className="font-display text-[3.25rem] leading-[0.95] text-ink sm:text-6xl">
               Anonymous
             </h1>
-            <p className="mt-3 max-w-sm text-[0.95rem] leading-relaxed text-muted sm:text-base">
+            <p className="mt-3 max-w-sm text-[0.95rem] font-medium leading-relaxed text-muted sm:text-base">
               Private rooms for quiet conversations.
             </p>
           </div>
