@@ -31,33 +31,22 @@ import {
   X,
   Download,
 } from "lucide-react";
-import {
-  ADMIN_EMAIL,
-  isAdminUser,
-  purgeClientSession,
-  watchAuth,
-} from "@/lib/auth";
+import { isAdminUser, purgeClientSession } from "@/lib/auth";
 import {
   DEFAULT_PARTICIPANT_PERMISSIONS,
   assertSendAuthorization,
   canRemainInRoom,
-  getParticipant,
   isRoomLocked,
   participantLabel,
   sendMessage,
-  subscribeChatroom,
-  subscribeMessages,
-  subscribeParticipants,
   toggleFavoriteMessage,
   updateDisplayName,
   uploadMedia,
-  type Chatroom,
   type Message,
-  type Participant,
   type ParticipantPermissions,
 } from "@/lib/crud";
+import { useChatRoom } from "@/hooks/useChatRoom";
 import UserRoomConfigPanel from "@/components/UserRoomConfigPanel";
-import type { User } from "firebase/auth";
 
 function fileSizeMB(file: File): number {
   return file.size / (1024 * 1024);
@@ -87,14 +76,22 @@ export default function ChatRoomPage({
   const videoInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [user, setUser] = useState<User | null>(null);
-  const [authReady, setAuthReady] = useState(false);
-  const [room, setRoom] = useState<Chatroom | null>(null);
+  const {
+    user,
+    authReady,
+    isMemberReady,
+    membershipError,
+    snapshotError,
+    initialParticipant,
+    room,
+    roomResolved,
+    messages,
+    participants,
+  } = useChatRoom(roomId);
+
   const [permissions, setPermissions] = useState<ParticipantPermissions>(
     DEFAULT_PARTICIPANT_PERMISSIONS
   );
-  const [participants, setParticipants] = useState<Participant[]>([]);
-  const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState("");
   const [linkMode, setLinkMode] = useState(false);
   const [selectedRecipients, setSelectedRecipients] = useState<string[]>([
@@ -108,15 +105,17 @@ export default function ChatRoomPage({
   const [identityDraft, setIdentityDraft] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [bootingOut, setBootingOut] = useState(false);
 
+  const loadError = membershipError;
   const admin = isAdminUser(user);
   const allowSelfIdentify = room?.allowSelfIdentify !== false;
 
   const selfParticipant = useMemo(
-    () => participants.find((entry) => entry.uid === user?.uid) ?? null,
-    [participants, user?.uid]
+    () =>
+      participants.find((entry) => entry.uid === user?.uid) ??
+      initialParticipant,
+    [participants, user?.uid, initialParticipant]
   );
 
   useEffect(() => {
@@ -124,6 +123,23 @@ export default function ChatRoomPage({
     setPermissions(selfParticipant.permissions);
     setIdentityDraft(selfParticipant.displayName ?? "");
   }, [selfParticipant]);
+
+  useEffect(() => {
+    if (!initialParticipant) {
+      if (admin) {
+        setPermissions(DEFAULT_PARTICIPANT_PERMISSIONS);
+        setSelectedRecipients(["ALL"]);
+      }
+      return;
+    }
+    setPermissions(initialParticipant.permissions);
+    setIdentityDraft(initialParticipant.displayName ?? "");
+    setSelectedRecipients(
+      initialParticipant.permissions.canSendTo.includes("ALL")
+        ? ["ALL"]
+        : initialParticipant.permissions.canSendTo.slice(0, 1)
+    );
+  }, [initialParticipant, admin]);
 
   const participantNameByUid = useMemo(() => {
     const map = new Map<string, string>();
@@ -139,82 +155,29 @@ export default function ChatRoomPage({
   );
 
   useEffect(() => {
-    const unsubscribe = watchAuth((nextUser) => {
-      setUser(nextUser);
-      setAuthReady(true);
-      if (!nextUser && !bootingOut) {
-        router.replace("/");
-      }
-    });
-    return unsubscribe;
-  }, [router, bootingOut]);
-
-  useEffect(() => {
-    if (!authReady || !user) return;
-
-    let cancelled = false;
-
-    async function bootstrap() {
-      try {
-        const self = await getParticipant(roomId, user!.uid);
-        if (cancelled) return;
-
-        if (self) {
-          setPermissions(self.permissions);
-          setIdentityDraft(self.displayName ?? "");
-          setSelectedRecipients(
-            self.permissions.canSendTo.includes("ALL")
-              ? ["ALL"]
-              : self.permissions.canSendTo.slice(0, 1)
-          );
-        } else if (user!.email === ADMIN_EMAIL) {
-          setPermissions(DEFAULT_PARTICIPANT_PERMISSIONS);
-          setSelectedRecipients(["ALL"]);
-        } else {
-          setLoadError("You are not a participant in this room.");
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setLoadError(
-            err instanceof Error ? err.message : "Failed to load room."
-          );
-        }
-      }
+    if (!authReady) return;
+    if (!user && !bootingOut) {
+      router.replace("/");
     }
+  }, [authReady, user, bootingOut, router]);
 
-    void bootstrap();
-    return () => {
-      cancelled = true;
-    };
-  }, [authReady, roomId, user]);
+  // Kill / missing room: leave. Locked rooms keep admitted sessions.
+  useEffect(() => {
+    if (!isMemberReady || !roomResolved || bootingOut) return;
+    if (canRemainInRoom(room)) return;
+
+    setBootingOut(true);
+    void (async () => {
+      await purgeClientSession();
+      router.replace(`/?room=${encodeURIComponent(roomId)}`);
+    })();
+  }, [isMemberReady, roomResolved, room, roomId, router, bootingOut]);
 
   useEffect(() => {
-    if (!authReady || !user || loadError) return;
-
-    return subscribeChatroom(roomId, (nextRoom) => {
-      // Kill / missing room: leave. Locked rooms keep admitted sessions.
-      if (!canRemainInRoom(nextRoom)) {
-        setBootingOut(true);
-        void (async () => {
-          await purgeClientSession();
-          router.replace(`/?room=${encodeURIComponent(roomId)}`);
-        })();
-        return;
-      }
-
-      setRoom(nextRoom);
-    });
-  }, [authReady, user, roomId, loadError, router]);
-
-  useEffect(() => {
-    if (!authReady || !user || loadError || bootingOut) return;
-    return subscribeMessages(roomId, setMessages);
-  }, [authReady, user, roomId, loadError, bootingOut]);
-
-  useEffect(() => {
-    if (!authReady || !user || loadError || bootingOut) return;
-    return subscribeParticipants(roomId, setParticipants);
-  }, [authReady, user, roomId, loadError, bootingOut]);
+    if (snapshotError) {
+      setError(snapshotError);
+    }
+  }, [snapshotError]);
 
   const filteredMessages = useMemo(() => {
     let list = messages;
@@ -419,15 +382,6 @@ export default function ChatRoomPage({
     );
   }
 
-  if (!authReady || (!user && !loadError)) {
-    return (
-      <div className="app-shell flex items-center justify-center gap-2 text-muted">
-        <LoaderCircle className="size-4 animate-spin" />
-        Loading chat…
-      </div>
-    );
-  }
-
   if (loadError) {
     return (
       <div className="app-shell flex flex-col items-center justify-center gap-4 px-6">
@@ -440,6 +394,15 @@ export default function ChatRoomPage({
           <ArrowLeft className="size-4" />
           Back home
         </button>
+      </div>
+    );
+  }
+
+  if (!authReady || !user || !isMemberReady) {
+    return (
+      <div className="app-shell flex items-center justify-center gap-2 text-muted">
+        <LoaderCircle className="size-4 animate-spin" />
+        {authReady && user ? "Confirming room access…" : "Loading chat…"}
       </div>
     );
   }

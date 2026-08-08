@@ -229,15 +229,25 @@ export async function getChatroom(roomId: string): Promise<Chatroom | null> {
 
 export function subscribeChatroom(
   roomId: string,
-  callback: (room: Chatroom | null) => void
+  callback: (room: Chatroom | null) => void,
+  onError?: (error: Error) => void
 ): Unsubscribe {
-  return onSnapshot(doc(db, "chatrooms", roomId), (snapshot) => {
-    if (!snapshot.exists()) {
-      callback(null);
-      return;
+  return onSnapshot(
+    doc(db, "chatrooms", roomId),
+    (snapshot) => {
+      if (!snapshot.exists()) {
+        callback(null);
+        return;
+      }
+      callback({
+        id: snapshot.id,
+        ...(snapshot.data() as Omit<Chatroom, "id">),
+      });
+    },
+    (error) => {
+      onError?.(error);
     }
-    callback({ id: snapshot.id, ...(snapshot.data() as Omit<Chatroom, "id">) });
-  });
+  );
 }
 
 export async function listChatrooms(): Promise<Chatroom[]> {
@@ -329,20 +339,27 @@ export async function sendMessage(
 
 export function subscribeMessages(
   roomId: string,
-  callback: (messages: Message[]) => void
+  callback: (messages: Message[]) => void,
+  onError?: (error: Error) => void
 ): Unsubscribe {
   const messagesQuery = query(
     collection(db, "chatrooms", roomId, "messages"),
     orderBy("timestamp", "asc")
   );
 
-  return onSnapshot(messagesQuery, (snapshot) => {
-    const messages: Message[] = snapshot.docs.map((messageDoc) => ({
-      id: messageDoc.id,
-      ...(messageDoc.data() as Omit<Message, "id">),
-    }));
-    callback(messages);
-  });
+  return onSnapshot(
+    messagesQuery,
+    (snapshot) => {
+      const messages: Message[] = snapshot.docs.map((messageDoc) => ({
+        id: messageDoc.id,
+        ...(messageDoc.data() as Omit<Message, "id">),
+      }));
+      callback(messages);
+    },
+    (error) => {
+      onError?.(error);
+    }
+  );
 }
 
 export async function toggleFavoriteMessage(
@@ -418,7 +435,8 @@ export async function listParticipants(roomId: string): Promise<Participant[]> {
 
 export function subscribeParticipants(
   roomId: string,
-  callback: (participants: Participant[]) => void
+  callback: (participants: Participant[]) => void,
+  onError?: (error: Error) => void
 ): Unsubscribe {
   return onSnapshot(
     collection(db, "chatrooms", roomId, "participants"),
@@ -431,6 +449,9 @@ export function subscribeParticipants(
           )
         )
       );
+    },
+    (error) => {
+      onError?.(error);
     }
   );
 }
