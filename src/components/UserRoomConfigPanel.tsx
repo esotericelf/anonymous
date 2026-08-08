@@ -80,9 +80,9 @@ export default function UserRoomConfigPanel({
   const perms = self.permissions;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 px-4 py-6 sm:items-center">
-      <div className="panel flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden">
-        <div className="flex items-start justify-between gap-3 border-b-2 border-slate-900 px-5 py-4">
+    <div className="modal-overlay items-end sm:items-center">
+      <div className="modal-panel flex max-h-[90vh] max-w-lg flex-col overflow-hidden !p-0">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
           <div>
             <h2 className="flex items-center gap-2 font-display text-xl text-ink">
               <Shield className="size-5" />
@@ -95,7 +95,7 @@ export default function UserRoomConfigPanel({
           <button
             type="button"
             onClick={onClose}
-            className="btn btn-ghost !px-2 !py-2"
+            className="icon-btn"
             aria-label="Close"
           >
             <X className="size-4" />

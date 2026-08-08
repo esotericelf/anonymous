@@ -46,6 +46,7 @@ import {
   type ParticipantPermissions,
 } from "@/lib/crud";
 import { useChatRoom } from "@/hooks/useChatRoom";
+import HaloTop from "@/components/HaloTop";
 import UserRoomConfigPanel from "@/components/UserRoomConfigPanel";
 
 function fileSizeMB(file: File): number {
@@ -375,7 +376,7 @@ export default function ChatRoomPage({
 
   if (bootingOut) {
     return (
-      <div className="app-shell flex items-center justify-center gap-2 text-muted">
+      <div className="workspace flex items-center justify-center gap-2 text-muted">
         <LoaderCircle className="size-4 animate-spin" />
         Room unavailable. Returning to join screen…
       </div>
@@ -384,7 +385,7 @@ export default function ChatRoomPage({
 
   if (loadError) {
     return (
-      <div className="app-shell flex flex-col items-center justify-center gap-4 px-6">
+      <div className="workspace flex flex-col items-center justify-center gap-4">
         <p className="text-danger">{loadError}</p>
         <button
           type="button"
@@ -400,7 +401,7 @@ export default function ChatRoomPage({
 
   if (!authReady || !user || !isMemberReady) {
     return (
-      <div className="app-shell flex items-center justify-center gap-2 text-muted">
+      <div className="workspace flex items-center justify-center gap-2 text-muted">
         <LoaderCircle className="size-4 animate-spin" />
         {authReady && user ? "Confirming room access…" : "Loading chat…"}
       </div>
@@ -408,84 +409,84 @@ export default function ChatRoomPage({
   }
 
   return (
-    <div className="app-shell">
-      <header className="no-print sticky top-0 z-40 px-4 py-3 sm:px-6">
-        <div className="floating-nav mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="brand-mark !h-10 !w-10">
-              <MessageCircle className="size-5" strokeWidth={2.25} />
-            </span>
-            <div>
-              <p className="font-display text-2xl tracking-tight text-ink">
-                Anonymous
-              </p>
-              <p className="text-xs text-muted">
-                {room?.title ?? roomId} ·{" "}
-                <span className="font-mono">{roomId}</span>
-                {locked && (
-                  <span className="ml-2 inline-flex items-center gap-1 text-accent">
-                    <LockKeyhole className="size-3" />
-                    locked
-                  </span>
-                )}
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+    <div className="workspace !justify-start gap-4">
+      <HaloTop
+        accessKey={roomId}
+        onAccessKeyClick={() => {
+          void navigator.clipboard?.writeText(roomId);
+        }}
+        subtitle={
+          <span className="inline-flex items-center gap-1.5">
+            <span className="truncate">{room?.title ?? roomId}</span>
+            {locked && (
+              <span className="inline-flex items-center gap-1 font-mono text-[11px] text-emerald-600">
+                <LockKeyhole className="size-3" />
+                locked
+              </span>
+            )}
+          </span>
+        }
+        actions={
+          <>
             {selfParticipant && (
               <button
                 type="button"
                 onClick={() => setShowRoomConfig(true)}
-                className="btn btn-soft !px-3 !py-2 text-xs"
+                className="icon-btn"
+                title="Privacy"
+                aria-label="Privacy"
               >
-                <Shield className="size-3.5" />
-                Privacy
+                <Shield className="size-4" />
               </button>
             )}
             {(allowSelfIdentify || admin) && !locked && (
               <button
                 type="button"
                 onClick={() => setShowIdentity(true)}
-                className="btn btn-ghost !px-3 !py-2 text-xs"
+                className="icon-btn"
+                title="Identity"
+                aria-label="Identity"
               >
-                <UserRound className="size-3.5" />
-                Identity
+                <UserRound className="size-4" />
               </button>
             )}
             <button
               type="button"
               onClick={handleExportPdf}
               disabled={exporting}
-              className="btn btn-ghost !px-3 !py-2 text-xs"
+              className="icon-btn"
+              title={exporting ? "Exporting…" : "Export PDF"}
+              aria-label="Export PDF"
             >
-              <Download className="size-3.5" />
-              {exporting ? "Exporting…" : "Export PDF"}
+              <Download className="size-4" />
             </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="btn btn-ghost !px-3 !py-2 text-xs"
+              className="icon-btn"
+              title="Print"
+              aria-label="Print"
             >
-              <Printer className="size-3.5" />
-              Print
+              <Printer className="size-4" />
             </button>
             {admin && (
               <button
                 type="button"
                 onClick={() => router.push(`/admin/room/${roomId}`)}
-                className="btn btn-soft !px-3 !py-2 text-xs"
+                className="icon-btn"
+                title="Manage"
+                aria-label="Manage room"
               >
-                <Settings2 className="size-3.5" />
-                Manage
+                <Settings2 className="size-4" />
               </button>
             )}
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
 
-      {admin && (
-        <div className="no-print px-4 py-2 sm:px-6">
-          <div className="panel mx-auto flex w-full max-w-3xl flex-wrap items-center gap-3 !rounded-2xl px-4 py-3">
+      <div className="deck flex min-h-0 flex-1 flex-col space-y-4 !p-0 overflow-hidden">
+        {admin && (
+          <div className="no-print flex flex-wrap items-center gap-3 border-b border-slate-200/80 px-4 pt-4 pb-3 md:px-6">
             <label className="relative min-w-[12rem] flex-1">
               <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted" />
               <input
@@ -507,123 +508,121 @@ export default function ChatRoomPage({
               {showFavoritesOnly ? "Showing bookmarks" : "Bookmarks"}
             </button>
           </div>
-        </div>
-      )}
+        )}
 
-      <div
-        id="chat-print-root"
-        ref={threadRef}
-        className="chat-thread flex-1 space-y-3 overflow-y-auto px-4 py-5 sm:px-6"
-      >
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-3">
-          {filteredMessages.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 py-16 text-center text-muted">
-              <MessageCircle className="size-8 opacity-40" strokeWidth={1.5} />
-              <p className="text-sm">No messages yet. Say hello quietly.</p>
-            </div>
-          ) : (
-            filteredMessages.map((message) => {
-              const isOwn = message.senderId === user?.uid;
-              const isFavorite = !!message.isBookmarkedByAdmin;
-              const senderLabel =
-                participantNameByUid.get(message.senderId) ??
-                message.senderId.slice(0, 8);
+        <div
+          id="chat-print-root"
+          ref={threadRef}
+          className="chat-thread min-h-[40vh] flex-1 space-y-3 overflow-y-auto px-4 py-2 md:px-6"
+        >
+          <div className="flex flex-col gap-3">
+            {filteredMessages.length === 0 ? (
+              <div className="flex flex-col items-center gap-3 py-16 text-center text-muted">
+                <MessageCircle className="size-8 opacity-40" strokeWidth={1.5} />
+                <p className="text-sm">No messages yet. Say hello quietly.</p>
+              </div>
+            ) : (
+              filteredMessages.map((message) => {
+                const isOwn = message.senderId === user?.uid;
+                const isFavorite = !!message.isBookmarkedByAdmin;
+                const senderLabel =
+                  participantNameByUid.get(message.senderId) ??
+                  message.senderId.slice(0, 8);
 
-              return (
-                <article
-                  key={message.id ?? `${message.senderId}-${message.text}`}
-                  className={`animate-fade-rise max-w-[min(100%,36rem)] px-3.5 py-2.5 ${
-                    isOwn ? "bubble-out ml-auto" : "bubble-in mr-auto"
-                  }`}
-                >
-                  <div className="mb-1 flex items-center justify-between gap-3">
-                    <p className="text-[11px] text-muted">
-                      <span className="font-medium text-foreground">
-                        {senderLabel}
-                      </span>
-                      <span className="mx-1.5 opacity-40">·</span>
-                      {formatTimestamp(message.timestamp)}
-                    </p>
-                    {admin && message.id && (
-                      <button
-                        type="button"
-                        aria-label={
-                          isFavorite ? "Remove bookmark" : "Bookmark"
-                        }
-                        onClick={() =>
-                          handleToggleFavorite(message.id!, !isFavorite)
-                        }
-                        className={isFavorite ? "text-accent" : "text-muted"}
-                      >
-                        <Star
-                          className="size-4"
-                          fill={isFavorite ? "currentColor" : "none"}
-                        />
-                      </button>
-                    )}
-                  </div>
-
-                  {message.type === "text" && (
-                    <p className="whitespace-pre-wrap text-sm leading-relaxed">
-                      {message.text}
-                    </p>
-                  )}
-                  {message.type === "link" && (
-                    <a
-                      href={message.text}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 break-all text-sm text-accent underline"
-                    >
-                      <LinkIcon className="size-3.5 shrink-0" />
-                      {message.text}
-                    </a>
-                  )}
-                  {message.type === "image" && message.mediaUrl && (
-                    <img
-                      src={message.mediaUrl}
-                      alt={message.text || "Image"}
-                      className="max-h-80 max-w-full rounded-lg object-contain"
-                    />
-                  )}
-                  {message.type === "video" && message.mediaUrl && (
-                    <video
-                      src={message.mediaUrl}
-                      controls
-                      className="max-h-80 max-w-full rounded-lg"
-                    />
-                  )}
-                  {message.type === "file" && (
-                    <a
-                      href={message.mediaUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 text-sm text-accent underline"
-                    >
-                      <FileIcon className="size-4" />
-                      {message.text || "Download file"}
-                      {message.fileSizeMB != null && (
-                        <span className="text-muted no-underline">
-                          ({message.fileSizeMB} MB)
+                return (
+                  <article
+                    key={message.id ?? `${message.senderId}-${message.text}`}
+                    className={`animate-fade-rise ${
+                      isOwn ? "bubble-out" : "bubble-in"
+                    }`}
+                  >
+                    <div className="mb-1 flex items-center justify-between gap-3">
+                      <p className="font-mono text-[11px] text-muted">
+                        <span className="font-medium text-foreground">
+                          {senderLabel}
                         </span>
+                        <span className="mx-1.5 opacity-40">·</span>
+                        {formatTimestamp(message.timestamp)}
+                      </p>
+                      {admin && message.id && (
+                        <button
+                          type="button"
+                          aria-label={
+                            isFavorite ? "Remove bookmark" : "Bookmark"
+                          }
+                          onClick={() =>
+                            handleToggleFavorite(message.id!, !isFavorite)
+                          }
+                          className={isFavorite ? "text-accent" : "text-muted"}
+                        >
+                          <Star
+                            className="size-4"
+                            fill={isFavorite ? "currentColor" : "none"}
+                          />
+                        </button>
                       )}
-                    </a>
-                  )}
-                </article>
-              );
-            })
-          )}
-        </div>
-      </div>
+                    </div>
 
-      <footer className="composer no-print sticky bottom-0 px-4 py-3 sm:px-6">
-        <div className="mx-auto w-full max-w-3xl">
+                    {message.type === "text" && (
+                      <p className="whitespace-pre-wrap text-sm leading-relaxed">
+                        {message.text}
+                      </p>
+                    )}
+                    {message.type === "link" && (
+                      <a
+                        href={message.text}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 break-all text-sm text-emerald-700 underline"
+                      >
+                        <LinkIcon className="size-3.5 shrink-0" />
+                        {message.text}
+                      </a>
+                    )}
+                    {message.type === "image" && message.mediaUrl && (
+                      <img
+                        src={message.mediaUrl}
+                        alt={message.text || "Image"}
+                        className="max-h-80 max-w-full rounded-xl object-contain"
+                      />
+                    )}
+                    {message.type === "video" && message.mediaUrl && (
+                      <video
+                        src={message.mediaUrl}
+                        controls
+                        className="max-h-80 max-w-full rounded-xl"
+                      />
+                    )}
+                    {message.type === "file" && (
+                      <a
+                        href={message.mediaUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 text-sm text-emerald-700 underline"
+                      >
+                        <FileIcon className="size-4" />
+                        {message.text || "Download file"}
+                        {message.fileSizeMB != null && (
+                          <span className="font-mono text-muted no-underline">
+                            ({message.fileSizeMB} MB)
+                          </span>
+                        )}
+                      </a>
+                    )}
+                  </article>
+                );
+              })
+            )}
+          </div>
+        </div>
+
+        <footer className="composer no-print rounded-b-3xl px-4 py-4 md:px-6">
           {locked ? (
-            <div className="panel flex items-start gap-3 bg-accent-soft px-4 py-3 text-sm text-foreground">
-              <LockKeyhole className="mt-0.5 size-4 shrink-0 text-ink" />
+            <div className="flex items-start gap-3 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm text-foreground">
+              <LockKeyhole className="mt-0.5 size-4 shrink-0 text-emerald-700" />
               <div>
-                <p className="font-bold">Room locked</p>
-                <p className="mt-1 font-medium text-muted">
+                <p className="font-semibold">Room locked</p>
+                <p className="mt-1 text-muted">
                   Chat activity is paused. You can stay connected and keep your
                   history; messaging resumes when an admin unlocks the room.
                 </p>
@@ -631,83 +630,115 @@ export default function ChatRoomPage({
             </div>
           ) : (
             <>
-          {!canSendToAll && (
-            <label className="mb-3 flex flex-col gap-1.5">
-              <span className="text-xs font-medium tracking-[0.08em] text-muted uppercase">
-                Send to
-              </span>
-              <select
-                value={selectedRecipients[0] ?? ""}
-                onChange={(e) => setSelectedRecipients([e.target.value])}
-                className="field field-plain"
-              >
-                {restrictedRecipients.map((uid) => (
-                  <option key={uid} value={uid}>
-                    {participantNameByUid.get(uid) ?? uid}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-
-          {canSendToAll && restrictedRecipients.length > 0 && (
-            <label className="mb-3 flex flex-col gap-1.5">
-              <span className="text-xs font-medium tracking-[0.08em] text-muted uppercase">
-                Send to
-              </span>
-              <select
-                value={selectedRecipients[0] ?? "ALL"}
-                onChange={(e) => setSelectedRecipients([e.target.value])}
-                className="field field-plain"
-              >
-                <option value="ALL">Everyone</option>
-                {restrictedRecipients.map((uid) => (
-                  <option key={uid} value={uid}>
-                    {participantNameByUid.get(uid) ?? uid}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-
-          <form onSubmit={handleSendText} className="flex flex-col gap-3">
-            <div className="flex items-end gap-2">
-              <textarea
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                rows={2}
-                placeholder={linkMode ? "Paste a URL…" : "Write a message…"}
-                className="field field-plain min-h-[2.75rem] flex-1 resize-y"
-              />
-              <button
-                type="submit"
-                disabled={sending || !text.trim()}
-                className="btn btn-primary"
-              >
-                <Send className="size-4" />
-                Send
-              </button>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {(permissions.allowLinks || admin) && (
-                <button
-                  type="button"
-                  onClick={() => setLinkMode((prev) => !prev)}
-                  className={`btn !px-3 !py-1.5 text-xs ${
-                    linkMode ? "btn-soft" : "btn-ghost"
-                  }`}
+              <div className="mb-3 flex flex-wrap gap-1.5">
+                <span
+                  className="media-badge"
+                  data-restricted={
+                    !(permissions.allowImages || admin) ? "true" : "false"
+                  }
                 >
-                  <LinkIcon className="size-3.5" />
-                  Link
-                </button>
+                  Img {permissions.maxImageSizeMB}MB
+                </span>
+                <span
+                  className="media-badge"
+                  data-restricted={
+                    !(permissions.allowVideos || admin) ? "true" : "false"
+                  }
+                >
+                  Vid {permissions.maxVideoSizeMB}MB
+                </span>
+                <span
+                  className="media-badge"
+                  data-restricted={
+                    !(permissions.allowFiles || admin) ? "true" : "false"
+                  }
+                >
+                  File {permissions.maxFileSizeMB}MB
+                </span>
+                <span
+                  className="media-badge"
+                  data-restricted={
+                    !(permissions.allowLinks || admin) ? "true" : "false"
+                  }
+                >
+                  Links
+                </span>
+              </div>
+
+              {!canSendToAll && (
+                <label className="mb-3 flex flex-col gap-1.5">
+                  <span className="font-mono text-[11px] tracking-wide text-slate-500 uppercase">
+                    Send to
+                  </span>
+                  <select
+                    value={selectedRecipients[0] ?? ""}
+                    onChange={(e) => setSelectedRecipients([e.target.value])}
+                    className="field field-plain"
+                  >
+                    {restrictedRecipients.map((uid) => (
+                      <option key={uid} value={uid}>
+                        {participantNameByUid.get(uid) ?? uid}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               )}
-              {(permissions.allowImages || admin) && (
-                <>
+
+              {canSendToAll && restrictedRecipients.length > 0 && (
+                <label className="mb-3 flex flex-col gap-1.5">
+                  <span className="font-mono text-[11px] tracking-wide text-slate-500 uppercase">
+                    Send to
+                  </span>
+                  <select
+                    value={selectedRecipients[0] ?? "ALL"}
+                    onChange={(e) => setSelectedRecipients([e.target.value])}
+                    className="field field-plain"
+                  >
+                    <option value="ALL">Everyone</option>
+                    {restrictedRecipients.map((uid) => (
+                      <option key={uid} value={uid}>
+                        {participantNameByUid.get(uid) ?? uid}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
+              <form onSubmit={handleSendText} className="flex flex-col gap-3">
+                <div className="flex items-end gap-2">
+                  <textarea
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                    rows={2}
+                    placeholder={linkMode ? "Paste a URL…" : "Write a message…"}
+                    className="field field-plain min-h-[2.75rem] flex-1 resize-y"
+                  />
+                  <button
+                    type="submit"
+                    disabled={sending || !text.trim()}
+                    className="btn btn-primary"
+                  >
+                    <Send className="size-4" />
+                    Send
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setLinkMode((prev) => !prev)}
+                    disabled={!(permissions.allowLinks || admin)}
+                    className={`btn !px-3 !py-1.5 text-xs ${
+                      linkMode ? "btn-soft" : "btn-ghost"
+                    }`}
+                  >
+                    <LinkIcon className="size-3.5" />
+                    Link
+                  </button>
                   <button
                     type="button"
                     onClick={() => imageInputRef.current?.click()}
-                    disabled={sending}
+                    disabled={sending || !(permissions.allowImages || admin)}
                     className="btn btn-ghost !px-3 !py-1.5 text-xs"
                   >
                     <ImageIcon className="size-3.5" />
@@ -727,14 +758,10 @@ export default function ChatRoomPage({
                       e.target.value = "";
                     }}
                   />
-                </>
-              )}
-              {(permissions.allowVideos || admin) && (
-                <>
                   <button
                     type="button"
                     onClick={() => videoInputRef.current?.click()}
-                    disabled={sending}
+                    disabled={sending || !(permissions.allowVideos || admin)}
                     className="btn btn-ghost !px-3 !py-1.5 text-xs"
                   >
                     <Video className="size-3.5" />
@@ -754,14 +781,10 @@ export default function ChatRoomPage({
                       e.target.value = "";
                     }}
                   />
-                </>
-              )}
-              {(permissions.allowFiles || admin) && (
-                <>
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    disabled={sending}
+                    disabled={sending || !(permissions.allowFiles || admin)}
                     className="btn btn-ghost !px-3 !py-1.5 text-xs"
                   >
                     <FileIcon className="size-3.5" />
@@ -780,10 +803,8 @@ export default function ChatRoomPage({
                       e.target.value = "";
                     }}
                   />
-                </>
-              )}
-            </div>
-          </form>
+                </div>
+              </form>
             </>
           )}
 
@@ -792,8 +813,8 @@ export default function ChatRoomPage({
               {error}
             </p>
           )}
-        </div>
-      </footer>
+        </footer>
+      </div>
 
       {selfParticipant && (
         <UserRoomConfigPanel
@@ -809,10 +830,10 @@ export default function ChatRoomPage({
       )}
 
       {showIdentity && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4">
+        <div className="modal-overlay">
           <form
             onSubmit={handleSaveIdentity}
-            className="panel w-full max-w-md p-6"
+            className="modal-panel max-w-md space-y-4"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -827,7 +848,7 @@ export default function ChatRoomPage({
               <button
                 type="button"
                 onClick={() => setShowIdentity(false)}
-                className="text-muted hover:text-foreground"
+                className="icon-btn"
                 aria-label="Close"
               >
                 <X className="size-4" />

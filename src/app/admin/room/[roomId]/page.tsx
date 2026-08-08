@@ -12,7 +12,6 @@ import {
   Mail,
   MessageCircle,
   RefreshCw,
-  Settings2,
   ShieldCheck,
   Trash2,
   UnlockKeyhole,
@@ -40,6 +39,7 @@ import {
   type Participant,
 } from "@/lib/crud";
 import AdminPermissionMatrix from "@/components/AdminPermissionMatrix";
+import HaloTop from "@/components/HaloTop";
 
 export default function AdminRoomPage({
   params,
@@ -180,7 +180,7 @@ export default function AdminRoomPage({
 
   if (!authReady || !authorized) {
     return (
-      <div className="app-shell flex items-center justify-center gap-2 text-muted">
+      <div className="workspace flex items-center justify-center gap-2 text-muted">
         <LoaderCircle className="size-4 animate-spin" />
         Checking admin access…
       </div>
@@ -191,150 +191,149 @@ export default function AdminRoomPage({
   const stayable = canRemainInRoom(room);
 
   return (
-    <div className="app-shell">
-      <header className="sticky top-0 z-40 px-6 py-4">
-        <div className="floating-nav mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <span className="brand-mark !h-10 !w-10">
-              <Settings2 className="size-5" strokeWidth={2.25} />
-            </span>
-            <div>
-              <p className="font-display text-2xl tracking-tight text-ink">
-                Anonymous
-              </p>
-              <p className="text-sm text-muted">
-                Room permissions · {room?.title ?? roomId}
-                {locked && <span className="ml-2 text-accent">locked</span>}
-                {!stayable && room && (
-                  <span className="ml-2 text-danger">terminated</span>
-                )}
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
+    <div className="workspace !justify-start gap-6">
+      <HaloTop
+        shellClassName="max-w-6xl"
+        subtitle={
+          <>
+            {room?.title ?? roomId}
+            {locked && <span className="ml-2 text-accent">locked</span>}
+            {!stayable && room && (
+              <span className="ml-2 text-danger">terminated</span>
+            )}
+          </>
+        }
+        accessKey={roomId}
+        actions={
+          <>
             {stayable && (
               <Link
                 href={`/chat/${encodeURIComponent(roomId)}`}
-                className="btn btn-soft"
+                className="icon-btn"
+                title="Open chat"
+                aria-label="Open chat"
               >
                 <MessageCircle className="size-4" />
-                Open chat
               </Link>
             )}
-            <Link href="/admin/dashboard" className="btn btn-ghost">
-              <ArrowLeft className="size-4" />
+            <Link
+              href="/admin/dashboard"
+              className="btn btn-ghost !px-3 !py-1.5 text-xs"
+            >
+              <ArrowLeft className="size-3.5" />
               Dashboard
             </Link>
-          </div>
+          </>
+        }
+      />
+
+      <section className="deck animate-fade-rise space-y-4 !max-w-6xl">
+        <h2 className="flex items-center gap-2 text-sm font-medium">
+          <ShieldCheck className="size-4 text-accent" />
+          Room controls
+        </h2>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={room?.allowSelfIdentify !== false}
+              disabled={!stayable}
+              onChange={(e) => void handleToggleSelfIdentify(e.target.checked)}
+            />
+            Allow self-identify
+          </label>
+          <button
+            type="button"
+            disabled={!stayable}
+            onClick={() => void handleToggleLock()}
+            className={`btn !px-3 !py-2 text-xs ${
+              locked ? "btn-soft" : "btn-ghost"
+            }`}
+          >
+            {locked ? (
+              <UnlockKeyhole className="size-3.5" />
+            ) : (
+              <LockKeyhole className="size-3.5" />
+            )}
+            {locked ? "Unlock room" : "Lock room"}
+          </button>
+          <button
+            type="button"
+            disabled={!stayable}
+            onClick={() => void handleRotateKey()}
+            className="btn btn-ghost !px-3 !py-2 text-xs"
+          >
+            <RefreshCw className="size-3.5" />
+            Regenerate access key
+          </button>
+          <button
+            type="button"
+            disabled={!stayable}
+            onClick={() => void handleKillRoom()}
+            className="btn btn-danger !px-3 !py-2 text-xs"
+          >
+            <Trash2 className="size-3.5" />
+            Kill chatroom
+          </button>
         </div>
-      </header>
 
-      <div className="mx-auto w-full max-w-6xl px-6 py-8">
-        <section className="panel mb-6 p-5">
-          <h2 className="flex items-center gap-2 text-sm font-bold">
-            <ShieldCheck className="size-4" />
-            Room controls
-          </h2>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 text-sm font-medium">
-              <input
-                type="checkbox"
-                checked={room?.allowSelfIdentify !== false}
-                disabled={!stayable}
-                onChange={(e) => void handleToggleSelfIdentify(e.target.checked)}
-              />
-              Allow self-identify
-            </label>
-            <button
-              type="button"
-              disabled={!stayable}
-              onClick={() => void handleToggleLock()}
-              className={`btn !px-3 !py-2 text-xs ${
-                locked ? "btn-soft" : "btn-ghost"
-              }`}
-            >
-              {locked ? (
-                <UnlockKeyhole className="size-3.5" />
-              ) : (
-                <LockKeyhole className="size-3.5" />
-              )}
-              {locked ? "Unlock room" : "Lock room"}
-            </button>
-            <button
-              type="button"
-              disabled={!stayable}
-              onClick={() => void handleRotateKey()}
-              className="btn btn-ghost !px-3 !py-2 text-xs"
-            >
-              <RefreshCw className="size-3.5" />
-              Regenerate access key
-            </button>
-            <button
-              type="button"
-              disabled={!stayable}
-              onClick={() => void handleKillRoom()}
-              className="btn btn-danger !px-3 !py-2 text-xs"
-            >
-              <Trash2 className="size-3.5" />
-              Kill chatroom
-            </button>
-          </div>
-
-          {rotatedKey && (
-            <div className="panel mt-4 space-y-2 bg-accent-soft px-4 py-3 text-sm">
-              <p className="flex items-center gap-2 font-medium">
-                <KeyRound className="size-3.5" />
-                New key: <strong className="font-mono">{rotatedKey}</strong>
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => void copyInviteToClipboard(roomId, rotatedKey)}
-                  className="btn btn-primary !px-3 !py-1.5 text-xs"
-                >
-                  <Copy className="size-3.5" />
-                  Copy invite link
-                </button>
-                <button
-                  type="button"
-                  onClick={() => emailInvite(roomId, rotatedKey)}
-                  className="btn btn-soft !px-3 !py-1.5 text-xs"
-                >
-                  <Mail className="size-3.5" />
-                  Email invitation
-                </button>
-              </div>
+        {rotatedKey && (
+          <div className="panel space-y-2 bg-accent-soft px-4 py-3 text-sm">
+            <p className="flex items-center gap-2 font-medium">
+              <KeyRound className="size-3.5" />
+              New key: <strong className="font-mono">{rotatedKey}</strong>
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => void copyInviteToClipboard(roomId, rotatedKey)}
+                className="btn btn-primary !px-3 !py-1.5 text-xs"
+              >
+                <Copy className="size-3.5" />
+                Copy invite link
+              </button>
+              <button
+                type="button"
+                onClick={() => emailInvite(roomId, rotatedKey)}
+                className="btn btn-soft !px-3 !py-1.5 text-xs"
+              >
+                <Mail className="size-3.5" />
+                Email invitation
+              </button>
             </div>
-          )}
+          </div>
+        )}
 
-          {success && (
-            <p className="mt-3 text-sm font-medium" role="status">
-              {success}
-            </p>
-          )}
-          {error && (
-            <p className="mt-3 text-sm text-danger" role="alert">
-              {error}
-            </p>
-          )}
-        </section>
+        {success && (
+          <p className="text-sm font-medium" role="status">
+            {success}
+          </p>
+        )}
+        {error && (
+          <p className="text-sm text-danger" role="alert">
+            {error}
+          </p>
+        )}
+      </section>
 
-        <section>
-          <h2 className="mb-3 flex items-center gap-2 font-display text-xl">
+      <section className="deck animate-fade-rise-delay space-y-4 !max-w-6xl">
+        <div>
+          <h2 className="flex items-center gap-2 font-display text-xl">
             <Users className="size-5" />
             Participant permission matrix
           </h2>
-          <p className="mb-4 text-sm text-muted">
-            Live from <span className="font-mono">chatrooms/{roomId}/participants</span>.
+          <p className="mt-2 text-sm text-muted">
+            Live from{" "}
+            <span className="font-mono">chatrooms/{roomId}/participants</span>.
             Changes save to each member document.
           </p>
-          <AdminPermissionMatrix
-            roomId={roomId}
-            participants={participants}
-            disabled={!stayable}
-          />
-        </section>
-      </div>
+        </div>
+        <AdminPermissionMatrix
+          roomId={roomId}
+          participants={participants}
+          disabled={!stayable}
+        />
+      </section>
     </div>
   );
 }

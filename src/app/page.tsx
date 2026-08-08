@@ -7,7 +7,6 @@ import {
   KeyRound,
   LoaderCircle,
   LockKeyhole,
-  MessageCircle,
   ShieldCheck,
   UserRound,
 } from "lucide-react";
@@ -17,6 +16,7 @@ import {
   loginAsAdmin,
   formatAuthError,
 } from "@/lib/auth";
+import HaloTop from "@/components/HaloTop";
 
 type PortalTab = "user" | "admin";
 
@@ -64,12 +64,10 @@ function HomePageContent() {
         setError(formatAuthError(err, "Failed to join room from invite link."));
         setAutoJoining(false);
         setLoading(false);
-        // Keep room/key filled so the recipient can retry or edit.
       }
     })();
   }, [searchParams, router]);
 
-  /** User Join — Anonymous Auth only, then trusted joinRoom callable. */
   async function handleUserJoin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
@@ -83,7 +81,6 @@ function HomePageContent() {
         throw new Error("Room ID and password are required.");
       }
 
-      // Path A: anonymous room entry (never Google / never Admin SDK on client)
       const user = await loginAnonymously();
 
       const joinResult = await joinRoomSecure({
@@ -111,7 +108,6 @@ function HomePageContent() {
     }
   }
 
-  /** Admin Portal — Google OAuth only. */
   async function handleAdminLogin() {
     setError(null);
     setLoading(true);
@@ -127,167 +123,165 @@ function HomePageContent() {
   }
 
   return (
-    <div className="app-shell overflow-hidden">
-      <main className="relative mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 py-10 sm:max-w-lg sm:px-6 sm:py-14">
-        <div className="animate-fade-rise flex flex-col items-start gap-4">
-          <span className="brand-mark" aria-hidden>
-            <MessageCircle className="size-6" strokeWidth={2.25} />
-          </span>
-          <div>
-            <h1 className="font-display text-[3.25rem] leading-[0.95] text-ink sm:text-6xl">
-              Anonymous
-            </h1>
-            <p className="mt-3 max-w-sm text-[0.95rem] font-medium leading-relaxed text-muted sm:text-base">
-              Private rooms for quiet conversations.
-            </p>
-          </div>
+    <div className="workspace">
+      <HaloTop
+        subtitle="Private rooms for quiet conversations"
+        accessKey={roomId.trim() || undefined}
+      />
+
+      <main className="deck animate-fade-rise space-y-5">
+        <div>
+          <h1 className="font-display text-3xl tracking-tight text-ink sm:text-4xl">
+            Anonymous
+          </h1>
+          <p className="mt-2 max-w-md text-sm leading-relaxed text-muted">
+            Enter with a room key, or open the admin portal.
+          </p>
         </div>
 
-        <div className="animate-fade-rise-delay mt-8 space-y-4 sm:mt-9 sm:space-y-5">
-          <div className="segment" role="tablist" aria-label="Portal mode">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "user"}
-              data-active={tab === "user"}
-              onClick={() => {
-                setTab("user");
-                setError(null);
-              }}
-              className="segment-btn"
-            >
-              <DoorOpen className="size-4" />
-              Join room
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "admin"}
-              data-active={tab === "admin"}
-              onClick={() => {
-                setTab("admin");
-                setError(null);
-              }}
-              className="segment-btn"
-            >
-              <ShieldCheck className="size-4" />
-              Admin
-            </button>
-          </div>
+        <div className="segment" role="tablist" aria-label="Portal mode">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "user"}
+            data-active={tab === "user"}
+            onClick={() => {
+              setTab("user");
+              setError(null);
+            }}
+            className="segment-btn"
+          >
+            <DoorOpen className="size-4" />
+            Join room
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "admin"}
+            data-active={tab === "admin"}
+            onClick={() => {
+              setTab("admin");
+              setError(null);
+            }}
+            className="segment-btn"
+          >
+            <ShieldCheck className="size-4" />
+            Admin
+          </button>
+        </div>
 
-          <div className="panel p-6 sm:p-7">
-            {autoJoining ? (
-              <div className="flex flex-col items-center gap-3 py-6 text-center text-sm text-muted">
-                <LoaderCircle className="size-5 animate-spin text-accent" />
-                <p>Opening your invite and admitting you to the room…</p>
-              </div>
-            ) : tab === "user" ? (
-              <form onSubmit={handleUserJoin} className="flex flex-col gap-4">
-                <label className="flex flex-col gap-2">
-                  <span className="text-xs font-medium tracking-[0.08em] text-muted uppercase">
-                    Room ID
-                  </span>
-                  <span className="relative">
-                    <KeyRound className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-                    <input
-                      type="text"
-                      value={roomId}
-                      onChange={(e) => setRoomId(e.target.value)}
-                      autoComplete="off"
-                      required
-                      placeholder="room-id"
-                      className="field"
-                    />
-                  </span>
-                </label>
+        <div className="space-y-4">
+          {autoJoining ? (
+            <div className="flex flex-col items-center gap-3 py-8 text-center text-sm text-muted">
+              <LoaderCircle className="size-5 animate-spin text-accent" />
+              <p>Opening your invite and admitting you to the room…</p>
+            </div>
+          ) : tab === "user" ? (
+            <form onSubmit={handleUserJoin} className="flex flex-col gap-4">
+              <label className="flex flex-col gap-2">
+                <span className="font-mono text-[11px] tracking-wide text-slate-500 uppercase">
+                  Room ID
+                </span>
+                <span className="relative">
+                  <KeyRound className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+                  <input
+                    type="text"
+                    value={roomId}
+                    onChange={(e) => setRoomId(e.target.value)}
+                    autoComplete="off"
+                    required
+                    placeholder="room-id"
+                    className="field font-mono"
+                  />
+                </span>
+              </label>
 
-                <label className="flex flex-col gap-2">
-                  <span className="text-xs font-medium tracking-[0.08em] text-muted uppercase">
-                    Room password
-                  </span>
-                  <span className="relative">
-                    <LockKeyhole className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-                    <input
-                      type="password"
-                      value={roomPassword}
-                      onChange={(e) => setRoomPassword(e.target.value)}
-                      autoComplete="current-password"
-                      required
-                      placeholder="Access key"
-                      className="field"
-                    />
-                  </span>
-                </label>
+              <label className="flex flex-col gap-2">
+                <span className="font-mono text-[11px] tracking-wide text-slate-500 uppercase">
+                  Room password
+                </span>
+                <span className="relative">
+                  <LockKeyhole className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+                  <input
+                    type="password"
+                    value={roomPassword}
+                    onChange={(e) => setRoomPassword(e.target.value)}
+                    autoComplete="current-password"
+                    required
+                    placeholder="Access key"
+                    className="field font-mono"
+                  />
+                </span>
+              </label>
 
-                <label className="flex flex-col gap-2">
-                  <span className="text-xs font-medium tracking-[0.08em] text-muted uppercase">
-                    Display name
-                    <span className="ml-1 normal-case tracking-normal opacity-70">
-                      optional
-                    </span>
+              <label className="flex flex-col gap-2">
+                <span className="font-mono text-[11px] tracking-wide text-slate-500 uppercase">
+                  Display name
+                  <span className="ml-1 normal-case tracking-normal opacity-70">
+                    optional
                   </span>
-                  <span className="relative">
-                    <UserRound className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-                    <input
-                      type="text"
-                      value={displayName}
-                      onChange={(e) => setDisplayName(e.target.value)}
-                      autoComplete="nickname"
-                      placeholder="How others see you"
-                      className="field"
-                    />
-                  </span>
-                </label>
+                </span>
+                <span className="relative">
+                  <UserRound className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+                  <input
+                    type="text"
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    autoComplete="nickname"
+                    placeholder="How others see you"
+                    className="field"
+                  />
+                </span>
+              </label>
 
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="btn btn-primary mt-1 py-3"
-                >
-                  {loading ? (
-                    <LoaderCircle className="size-4 animate-spin" />
-                  ) : (
-                    <DoorOpen className="size-4" />
-                  )}
-                  {loading ? "Joining…" : "Enter room"}
-                </button>
-              </form>
-            ) : (
-              <div className="flex flex-col gap-5">
-                <p className="text-sm leading-relaxed text-muted">
-                  Sign in with the authorized Google account to create rooms and
-                  manage participant permissions.
-                </p>
-                <button
-                  type="button"
-                  onClick={handleAdminLogin}
-                  disabled={loading}
-                  className="btn btn-primary py-3"
-                >
-                  {loading ? (
-                    <LoaderCircle className="size-4 animate-spin" />
-                  ) : (
-                    <ShieldCheck className="size-4" />
-                  )}
-                  {loading ? "Signing in…" : "Sign in with Google"}
-                </button>
-              </div>
-            )}
-
-            {notice && (
-              <p
-                className="panel mt-5 bg-accent-soft px-3 py-2 text-sm font-medium text-ink"
-                role="status"
+              <button
+                type="submit"
+                disabled={loading}
+                className="btn btn-primary mt-1 py-2.5"
               >
-                {notice}
+                {loading ? (
+                  <LoaderCircle className="size-4 animate-spin" />
+                ) : (
+                  <DoorOpen className="size-4" />
+                )}
+                {loading ? "Joining…" : "Enter room"}
+              </button>
+            </form>
+          ) : (
+            <div className="flex flex-col gap-5">
+              <p className="text-sm leading-relaxed text-muted">
+                Sign in with the authorized Google account to create rooms and
+                manage participant permissions.
               </p>
-            )}
-            {error && (
-              <p className="mt-5 text-sm text-danger" role="alert">
-                {error}
-              </p>
-            )}
-          </div>
+              <button
+                type="button"
+                onClick={handleAdminLogin}
+                disabled={loading}
+                className="btn btn-primary py-2.5"
+              >
+                {loading ? (
+                  <LoaderCircle className="size-4 animate-spin" />
+                ) : (
+                  <ShieldCheck className="size-4" />
+                )}
+                {loading ? "Signing in…" : "Sign in with Google"}
+              </button>
+            </div>
+          )}
+
+          {notice && (
+            <p
+              className="rounded-2xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-sm font-medium text-ink"
+              role="status"
+            >
+              {notice}
+            </p>
+          )}
+          {error && (
+            <p className="text-sm text-danger" role="alert">
+              {error}
+            </p>
+          )}
         </div>
       </main>
     </div>
@@ -298,7 +292,7 @@ export default function HomePage() {
   return (
     <Suspense
       fallback={
-        <div className="app-shell flex items-center justify-center gap-2 text-muted">
+        <div className="workspace flex items-center justify-center gap-2 text-muted">
           <LoaderCircle className="size-4 animate-spin" />
           Loading…
         </div>

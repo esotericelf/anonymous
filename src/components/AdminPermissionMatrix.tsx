@@ -103,15 +103,29 @@ export default function AdminPermissionMatrix({
       <div className="panel overflow-x-auto">
         <table className="min-w-[56rem] w-full border-collapse text-left text-sm">
           <thead>
-            <tr className="border-b-2 border-slate-900 bg-accent-soft">
-              <th className="px-3 py-3 font-bold">Participant</th>
-              <th className="px-3 py-3 font-bold">Can Read From</th>
-              <th className="px-3 py-3 font-bold">Can Send To</th>
-              <th className="px-3 py-3 text-center font-bold">Image</th>
-              <th className="px-3 py-3 text-center font-bold">Video</th>
-              <th className="px-3 py-3 text-center font-bold">Link</th>
-              <th className="px-3 py-3 font-bold">File Limits</th>
-              <th className="px-3 py-3 font-bold" />
+            <tr className="border-b border-slate-200 bg-accent-soft">
+              <th className="px-3 py-3 font-mono text-xs text-slate-500">
+                Participant
+              </th>
+              <th className="px-3 py-3 font-mono text-xs text-slate-500">
+                Can Read From
+              </th>
+              <th className="px-3 py-3 font-mono text-xs text-slate-500">
+                Can Send To
+              </th>
+              <th className="px-3 py-3 text-center font-mono text-xs text-slate-500">
+                Image
+              </th>
+              <th className="px-3 py-3 text-center font-mono text-xs text-slate-500">
+                Video
+              </th>
+              <th className="px-3 py-3 text-center font-mono text-xs text-slate-500">
+                Link
+              </th>
+              <th className="px-3 py-3 font-mono text-xs text-slate-500">
+                File Limits
+              </th>
+              <th className="px-3 py-3 font-mono text-xs text-slate-500" />
             </tr>
           </thead>
           <tbody>
@@ -125,7 +139,7 @@ export default function AdminPermissionMatrix({
               return (
                 <tr
                   key={participant.uid}
-                  className="border-b-2 border-slate-900/20 align-top last:border-b-0"
+                  className="border-b border-slate-200 align-top last:border-b-0"
                 >
                   <td className="px-3 py-3">
                     <p className="font-bold text-ink">
@@ -328,8 +342,8 @@ function AudiencePicker({
   const allSelected = values.includes("ALL");
 
   return (
-    <div className="flex max-h-36 flex-col gap-1 overflow-y-auto rounded-lg border-2 border-slate-900 bg-white p-2 text-xs">
-      <label className="flex items-center gap-2 font-bold">
+    <div className="flex max-h-36 flex-col gap-1 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2 text-xs">
+      <label className="flex items-center gap-2 font-medium">
         <input
           type="checkbox"
           disabled={disabled}
